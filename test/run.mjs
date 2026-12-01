@@ -1078,6 +1078,36 @@ async function runHook(home, url, input, channel = "1", hookPath = HOOK) {
   f.srv.close();
 }
 
+// ─── 15c. tema no ar com o clique do aluno (0.38.0, onda 74a) ─────────────
+{
+  console.log("tema no ar (0.38.0)");
+  const LOJA = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const CARD = "A loja está no ar. O Iron quer mudar o tema publicado, 1 arquivo: sections/zap.liquid · novo. Nada muda pros clientes até um produto usar esses arquivos. O Sim vale por 30 minutos pra esta loja. Publicar no ar?";
+  const f = await fakeOffice((c) => {
+    if (c.path === "/api/chat/pull") return { json: { dashboard_open: true, messages: [] } };
+    if (c.path === "/api/shopify/graphql" && c.method === "POST" && /themeFilesUpsert/.test(c.body.query)) {
+      return { status: 202, json: { pending: true, release: true, existing: false, action_id: "t1", summary: CARD, expires_at: "2026-12-01T00:10:00Z" } };
+    }
+    if (c.path === "/api/shopify/graphql" && c.method === "POST" && /themeFilesDelete/.test(c.body.query)) {
+      return { status: 202, json: { pending: true, release: true, existing: true, action_id: "t1", summary: CARD, expires_at: "2026-12-01T00:10:00Z" } };
+    }
+  });
+  const call = (s, id, name, args) => s.send({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } });
+  const txt = (s, id) => s.out.find((o) => o.msg.id === id)?.msg.result?.content?.[0]?.text ?? "";
+  const isErr = (s, id) => s.out.find((o) => o.msg.id === id)?.msg.result?.isError === true;
+  const s = startServer(casa(), f.url, { IRON_OFFICE_CHANNEL: "1" });
+  s.handshake();
+  await sleep(1200);
+  call(s, 2, "shop_query", { query: `mutation { themeFilesUpsert(themeId: "gid://shopify/OnlineStoreTheme/1", files: [{ filename: "sections/zap.liquid", body: { type: TEXT, value: "x" } }]) { userErrors { message } } }`, project_id: LOJA });
+  call(s, 3, "shop_query", { query: `mutation { themeFilesDelete(themeId: "gid://shopify/OnlineStoreTheme/1", files: ["sections/zap.liquid"]) { userErrors { message } } }`, project_id: LOJA });
+  await sleep(900);
+  check("74a 202 do tema no ar: botão Publicar no ar, MESMA chamada, 30 minutos, conferir a loja, Desfazer e o Não sem repetir", !isErr(s, 2) && /^A loja está no ar: pedi o Sim do aluno/.test(txt(s, 2)) && /Publicar no ar/.test(txt(s, 2)) && /MESMA chamada de novo/.test(txt(s, 2)) && /30 minutos/.test(txt(s, 2)) && /celular e computador/.test(txt(s, 2)) && /Desfazer esta mudança/.test(txt(s, 2)) && /não repita/.test(txt(s, 2)) && /cópia do tema/.test(txt(s, 2)), txt(s, 2));
+  check("74a 202 do tema já pendente: o cartão continua, espera o clique", /^O cartão "Publicar no ar\?" continua/.test(txt(s, 3)) && /Espere o clique/.test(txt(s, 3)), txt(s, 3));
+  check("74a skill office-fluxos: tema publicado pelo retorno + 'Direto no ar' · 'Numa cópia', no teto de 8000", SKILL.includes("Tema PUBLICADO: mutation com `project_id`; o retorno diz o passo.") && SKILL.includes("'Direto no ar' · 'Numa cópia'") && SKILL.length <= 8000, String(SKILL.length));
+  s.p.kill();
+  f.srv.close();
+}
+
 // ─── 16. ficha da loja (0.7.2, onda 26b) ─────────────────────────────────
 {
   console.log("ficha da loja (0.7.2)");
@@ -2879,7 +2909,7 @@ async function runHook(home, url, input, channel = "1", hookPath = HOOK) {
   const g = js(s, 18);
   check("59 image_generate com 2+ imagens: 'proximo' manda a ask com images, nunca os links", /`ask` com `images`/.test(g.proximo ?? "") && g.images?.length === 2 && !/sign\.supabase/.test(txt(s, 18)), txt(s, 18));
   const init = s.out.find((o) => o.msg.id === 1)?.msg.result;
-  check("59 bloco de instruções no tamanho atual (BLOCO_ATUAL) e sem image_get nele", (init?.instructions ?? "").length === BLOCO_ATUAL && !(init?.instructions ?? "").includes("image_get") && init?.serverInfo?.version === VERSAO_ATUAL && VERSAO_ATUAL === "0.37.0", `${(init?.instructions ?? "").length} ${init?.serverInfo?.version}`);
+  check("59 bloco de instruções no tamanho atual (BLOCO_ATUAL) e sem image_get nele", (init?.instructions ?? "").length === BLOCO_ATUAL && !(init?.instructions ?? "").includes("image_get") && init?.serverInfo?.version === VERSAO_ATUAL && VERSAO_ATUAL === "0.38.0", `${(init?.instructions ?? "").length} ${init?.serverInfo?.version}`);
   s.p.kill();
   f.srv.close();
 }

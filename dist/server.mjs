@@ -17555,7 +17555,7 @@ function envAskCheck(text2, options, { home = homedir2(), platform = process.pla
 }
 
 // src/server.mjs
-var VERSION = "0.37.0";
+var VERSION = "0.38.0";
 var PAGE_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 var BASE = (process.env.IRON_OFFICE_URL || "https://ironoffice.app").replace(/\/+$/, "");
 var KEY_PATH = join5(homedir3(), ".claude", "iron-office-api-key");
@@ -18211,7 +18211,7 @@ var TOOLS = DEGRADED ? [
   },
   {
     name: "shop_query",
-    description: "Roda uma query ou mutation GraphQL da Admin API na loja Shopify conectada no Iron Office e devolve o JSON da Shopify. Leitura passa; escrita s\xF3 em produtos, cole\xE7\xF5es, m\xEDdia, metacampos, arquivos, p\xE1ginas, tema, publica\xE7\xE3o, descontos, tradu\xE7\xF5es e metaobjetos (pedido, cliente e pagamento o Iron Office recusa). Apagar muitos itens, cupom acima de 50% e puxar lista de clientes pedem o clique do aluno no chat: depois do Sim, mande a mesma chamada de novo. As credenciais ficam no servidor; a chave do Iron Office fica com este plugin. Funciona em qualquer sess\xE3o.",
+    description: "Roda uma query ou mutation GraphQL da Admin API na loja Shopify conectada no Iron Office e devolve o JSON da Shopify. Leitura passa; escrita s\xF3 em produtos, cole\xE7\xF5es, m\xEDdia, metacampos, arquivos, p\xE1ginas, tema, publica\xE7\xE3o, descontos, tradu\xE7\xF5es e metaobjetos (pedido, cliente e pagamento o Iron Office recusa). Apagar muitos itens, cupom acima de 50%, puxar lista de clientes e mudar o tema que est\xE1 no ar pedem o clique do aluno no chat: depois do Sim, mande a mesma chamada de novo. As credenciais ficam no servidor; a chave do Iron Office fica com este plugin. Funciona em qualquer sess\xE3o.",
     inputSchema: {
       type: "object",
       properties: {
@@ -19063,6 +19063,12 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
       if (res && res.pending === true) {
         const summary = redactKeys(String(res.summary ?? ""), 1e3).text;
         if (res.release === true) {
+          if (/^A loja está no ar/.test(summary)) {
+            if (res.existing === true) {
+              return text(`O cart\xE3o "Publicar no ar?" continua no chat do aluno ("${summary}"). Espere o clique; n\xE3o mande de novo agora.`);
+            }
+            return text(`A loja est\xE1 no ar: pedi o Sim do aluno no chat ("${summary}"). Diga em 1 linha calma que a mudan\xE7a vai pra loja no ar e que ele confirma no bot\xE3o Publicar no ar do cart\xE3o. Quando ele clicar, mande a MESMA chamada de novo: nos 30 minutos seguintes, as pr\xF3ximas mudan\xE7as no tema no ar desta loja passam direto. Depois de gravar, confira a loja no ar (celular e computador) e diga em 1 linha se est\xE1 de p\xE9; se quebrou, mostre o bot\xE3o Desfazer esta mudan\xE7a do cart\xE3o. Se ele clicar em N\xE3o, n\xE3o repita: pergunte se prefere numa c\xF3pia do tema.`);
+          }
           if (res.existing === true) {
             return text(`J\xE1 pedi essa confirma\xE7\xE3o ao aluno e o cart\xE3o continua no chat ("${summary}"). Espere o clique; n\xE3o mande de novo agora.`);
           }

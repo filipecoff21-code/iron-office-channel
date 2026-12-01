@@ -19,7 +19,7 @@ import { createMeta } from "./metaLogin.mjs";
 import { fileURLToPath } from "node:url";
 import { redactKeys, feedOn, PORTEIRO_ID_RE, porteiroAskCheck, ENV_ID_RE, ENV_LIBERA_MS, envAskCheck } from "../hooks/shared.mjs";
 
-const VERSION = "0.37.0";
+const VERSION = "0.38.0";
 const PAGE_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const BASE = (process.env.IRON_OFFICE_URL || "https://ironoffice.app").replace(/\/+$/, "");
 const KEY_PATH = join(homedir(), ".claude", "iron-office-api-key");
@@ -812,7 +812,7 @@ const TOOLS = DEGRADED
       {
         name: "shop_query",
         description:
-          "Roda uma query ou mutation GraphQL da Admin API na loja Shopify conectada no Iron Office e devolve o JSON da Shopify. Leitura passa; escrita só em produtos, coleções, mídia, metacampos, arquivos, páginas, tema, publicação, descontos, traduções e metaobjetos (pedido, cliente e pagamento o Iron Office recusa). Apagar muitos itens, cupom acima de 50% e puxar lista de clientes pedem o clique do aluno no chat: depois do Sim, mande a mesma chamada de novo. As credenciais ficam no servidor; a chave do Iron Office fica com este plugin. Funciona em qualquer sessão.",
+          "Roda uma query ou mutation GraphQL da Admin API na loja Shopify conectada no Iron Office e devolve o JSON da Shopify. Leitura passa; escrita só em produtos, coleções, mídia, metacampos, arquivos, páginas, tema, publicação, descontos, traduções e metaobjetos (pedido, cliente e pagamento o Iron Office recusa). Apagar muitos itens, cupom acima de 50%, puxar lista de clientes e mudar o tema que está no ar pedem o clique do aluno no chat: depois do Sim, mande a mesma chamada de novo. As credenciais ficam no servidor; a chave do Iron Office fica com este plugin. Funciona em qualquer sessão.",
         inputSchema: {
           type: "object",
           properties: {
@@ -1725,6 +1725,13 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
         const summary = redactKeys(String(res.summary ?? ""), 1000).text;
         // 0.37.0 (onda S2): disjuntor da loja. O clique só libera; quem faz é a MESMA chamada, mandada de novo depois do Sim
         if (res.release === true) {
+          // 0.38.0 (onda 74a): mudar o tema que está no ar. O Sim ("Publicar no ar") vale 30 min pra loja
+          if (/^A loja está no ar/.test(summary)) {
+            if (res.existing === true) {
+              return text(`O cartão "Publicar no ar?" continua no chat do aluno ("${summary}"). Espere o clique; não mande de novo agora.`);
+            }
+            return text(`A loja está no ar: pedi o Sim do aluno no chat ("${summary}"). Diga em 1 linha calma que a mudança vai pra loja no ar e que ele confirma no botão Publicar no ar do cartão. Quando ele clicar, mande a MESMA chamada de novo: nos 30 minutos seguintes, as próximas mudanças no tema no ar desta loja passam direto. Depois de gravar, confira a loja no ar (celular e computador) e diga em 1 linha se está de pé; se quebrou, mostre o botão Desfazer esta mudança do cartão. Se ele clicar em Não, não repita: pergunte se prefere numa cópia do tema.`);
+          }
           if (res.existing === true) {
             return text(`Já pedi essa confirmação ao aluno e o cartão continua no chat ("${summary}"). Espere o clique; não mande de novo agora.`);
           }

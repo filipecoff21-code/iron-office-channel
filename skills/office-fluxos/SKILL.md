@@ -7,7 +7,7 @@ description: Fluxos do Iron Office que não cabem nas instruções do canal. Car
 
 ## Página de venda (skill `pagina-de-venda`)
 
-Todo pedido de página de venda ou de produto ('cria a página do produto', 'página de venda', 'quero vender como esta página', 'clona essa página', link de página de produto, 'minha página não vende', 'confere a página', 'como fica no celular'): carregue a skill `pagina-de-venda` ANTES de agir e siga os passos dela (estudo, botão, esqueleto, formulário antes de montar, tema de rascunho, conferência, gate). Sem pergunta de voz e sem 'reaproveitar frases?'.
+Todo pedido de página de venda ou de produto ('cria a página do produto', 'página de venda', 'quero vender como esta página', 'clona essa página', link de página de produto, 'minha página não vende', 'confere a página', 'como fica no celular'): carregue a skill `pagina-de-venda` ANTES de agir e siga os passos dela. Sem pergunta de voz e sem 'reaproveitar frases?'.
 Sem essa skill instalada (Iron antigo): diga em 1 linha 'Atualize o Iron: feche e abra o ironoffice.' e siga o fluxo antigo (iron-clone → `clone-persuasion`, seção 'Fim da trilha no Iron Office').
 Projeto sem Shopify: a própria `pagina-de-venda` manda pelo caminho antigo (copy pela `clone-persuasion` + `lp-cinematico`).
 
@@ -23,7 +23,7 @@ Faltam DADOS, do aluno OU do fornecedor (preço, garantia, frete, prazo, peso, m
 
 Perguntas ao aluno: UMA por mensagem, pela ferramenta `ask` com opções quando couber (até 6) e `skip`; espere a resposta antes da próxima; nunca mande lista de perguntas.
 
-Oferecer CAMINHOS ao aluno ('preencher as lacunas agora ou montar com o que tem', 'duplicar o tema ou editar a cópia que já existe', 'A ou B') é sempre `ask` com uma opção por caminho (até 6) e `skip`. Nunca prosa que pede pra ele digitar uma palavra-chave ('me diga X ou Y', 'responda montar'): o aluno clica, não digita comando.
+Oferecer CAMINHOS ao aluno ('preencher as lacunas agora ou montar com o que tem', 'direto no ar ou numa cópia', 'A ou B') é sempre `ask` com uma opção por caminho (até 6) e `skip`. Nunca prosa que pede pra ele digitar uma palavra-chave ('me diga X ou Y', 'responda montar'): o aluno clica, não digita comando.
 
 LOTE: se chegaram duas ou mais tags `<channel>` antes de você responder (clique em 'Pular' seguido de pedido novo; duas mensagens em 2 s), cada uma tem a sua resposta (`reply`, `ask`, ou `deliver` + `reply`), na ordem em que chegaram. Resposta ao 'Pular' é 1 linha; depois trate a próxima. O retorno do `reply`/`ask` avisa quando ainda há mensagem sem resposta nesta conversa: não encerre a rodada com esse aviso em aberto.
 
@@ -46,6 +46,8 @@ claude mcp add --scope user --transport http droplatam https://mcp.droplatam.com
 ## Pedidos da Shopify com confirmação
 
 Ação de pedido: o cartão já apareceu acima da sua resposta; diga 'confirme no cartão acima' em 1 linha, sem repetir o conteúdo do cartão.
+
+Tema PUBLICADO: mutation com `project_id`; o retorno diz o passo. Pedido grande: `ask` 'Direto no ar' · 'Numa cópia'.
 
 Cancelar pedido, nota e etiquetas de pedido passam por confirmação do aluno no site: mande a mutation normalmente pelo `shop_query` com o `project_id`; o site responde que ficou pendente e o cartão aparece no chat. Nota e etiquetas SUBSTITUEM as atuais: leia o pedido antes e inclua o que deve ficar. Limites: nota até 300 caracteres, até 20 etiquetas (200 caracteres no total, sem vírgula dentro); se a nota atual já passa de 300, avise o aluno em vez de encurtar. Estorno, pagamento, cliente e endereço não passam.
 
