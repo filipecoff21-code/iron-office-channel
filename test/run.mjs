@@ -1102,6 +1102,7 @@ async function runHook(home, url, input, channel = "1", hookPath = HOOK) {
   call(s, 3, "shop_query", { query: `mutation { themeFilesDelete(themeId: "gid://shopify/OnlineStoreTheme/1", files: ["sections/zap.liquid"]) { userErrors { message } } }`, project_id: LOJA });
   await sleep(900);
   check("74a 202 do tema no ar: botão Publicar no ar, MESMA chamada, 30 minutos, conferir a loja, Desfazer e o Não sem repetir", !isErr(s, 2) && /^A loja está no ar: pedi o Sim do aluno/.test(txt(s, 2)) && /Publicar no ar/.test(txt(s, 2)) && /MESMA chamada de novo/.test(txt(s, 2)) && /30 minutos/.test(txt(s, 2)) && /celular e computador/.test(txt(s, 2)) && /Desfazer esta mudança/.test(txt(s, 2)) && /não repita/.test(txt(s, 2)) && /cópia do tema/.test(txt(s, 2)), txt(s, 2));
+  check("74a.1 202 do tema: TODOS os arquivos na mesma chamada e arquivo fora do cartão só com 1 linha antes", /junte TODOS os arquivos desta mudança na mesma chamada/.test(txt(s, 2)) && /o cartão tem que listar tudo o que você vai gravar/.test(txt(s, 2)) && /arquivo que não estava no cartão, diga ao aluno em 1 linha qual é antes de gravar/.test(txt(s, 2)), txt(s, 2));
   check("74a 202 do tema já pendente: o cartão continua, espera o clique", /^O cartão "Publicar no ar\?" continua/.test(txt(s, 3)) && /Espere o clique/.test(txt(s, 3)), txt(s, 3));
   check("74a skill office-fluxos: tema publicado pelo retorno + 'Direto no ar' · 'Numa cópia', no teto de 8000", SKILL.includes("Tema PUBLICADO: mutation com `project_id`; o retorno diz o passo.") && SKILL.includes("'Direto no ar' · 'Numa cópia'") && SKILL.length <= 8000, String(SKILL.length));
   s.p.kill();
@@ -2909,7 +2910,7 @@ async function runHook(home, url, input, channel = "1", hookPath = HOOK) {
   const g = js(s, 18);
   check("59 image_generate com 2+ imagens: 'proximo' manda a ask com images, nunca os links", /`ask` com `images`/.test(g.proximo ?? "") && g.images?.length === 2 && !/sign\.supabase/.test(txt(s, 18)), txt(s, 18));
   const init = s.out.find((o) => o.msg.id === 1)?.msg.result;
-  check("59 bloco de instruções no tamanho atual (BLOCO_ATUAL) e sem image_get nele", (init?.instructions ?? "").length === BLOCO_ATUAL && !(init?.instructions ?? "").includes("image_get") && init?.serverInfo?.version === VERSAO_ATUAL && VERSAO_ATUAL === "0.38.0", `${(init?.instructions ?? "").length} ${init?.serverInfo?.version}`);
+  check("59 bloco de instruções no tamanho atual (BLOCO_ATUAL) e sem image_get nele", (init?.instructions ?? "").length === BLOCO_ATUAL && !(init?.instructions ?? "").includes("image_get") && init?.serverInfo?.version === VERSAO_ATUAL && VERSAO_ATUAL === "0.38.1", `${(init?.instructions ?? "").length} ${init?.serverInfo?.version}`);
   s.p.kill();
   f.srv.close();
 }

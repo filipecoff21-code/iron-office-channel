@@ -19,7 +19,7 @@ import { createMeta } from "./metaLogin.mjs";
 import { fileURLToPath } from "node:url";
 import { redactKeys, feedOn, PORTEIRO_ID_RE, porteiroAskCheck, ENV_ID_RE, ENV_LIBERA_MS, envAskCheck } from "../hooks/shared.mjs";
 
-const VERSION = "0.38.0";
+const VERSION = "0.38.1";
 const PAGE_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const BASE = (process.env.IRON_OFFICE_URL || "https://ironoffice.app").replace(/\/+$/, "");
 const KEY_PATH = join(homedir(), ".claude", "iron-office-api-key");
@@ -1726,11 +1726,12 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
         // 0.37.0 (onda S2): disjuntor da loja. O clique só libera; quem faz é a MESMA chamada, mandada de novo depois do Sim
         if (res.release === true) {
           // 0.38.0 (onda 74a): mudar o tema que está no ar. O Sim ("Publicar no ar") vale 30 min pra loja
+          // 0.38.1 (onda 74a.1): a mudança inteira na 1ª chamada; arquivo fora do cartão só com 1 linha de aviso antes
           if (/^A loja está no ar/.test(summary)) {
             if (res.existing === true) {
               return text(`O cartão "Publicar no ar?" continua no chat do aluno ("${summary}"). Espere o clique; não mande de novo agora.`);
             }
-            return text(`A loja está no ar: pedi o Sim do aluno no chat ("${summary}"). Diga em 1 linha calma que a mudança vai pra loja no ar e que ele confirma no botão Publicar no ar do cartão. Quando ele clicar, mande a MESMA chamada de novo: nos 30 minutos seguintes, as próximas mudanças no tema no ar desta loja passam direto. Depois de gravar, confira a loja no ar (celular e computador) e diga em 1 linha se está de pé; se quebrou, mostre o botão Desfazer esta mudança do cartão. Se ele clicar em Não, não repita: pergunte se prefere numa cópia do tema.`);
+            return text(`A loja está no ar: pedi o Sim do aluno no chat ("${summary}"). Diga em 1 linha calma que a mudança vai pra loja no ar e que ele confirma no botão Publicar no ar do cartão. Quando ele clicar, mande a MESMA chamada de novo: nos 30 minutos seguintes, as próximas mudanças no tema no ar desta loja passam direto. Depois de gravar, confira a loja no ar (celular e computador) e diga em 1 linha se está de pé; se quebrou, mostre o botão Desfazer esta mudança do cartão. Se ele clicar em Não, não repita: pergunte se prefere numa cópia do tema. Antes de mandar, junte TODOS os arquivos desta mudança na mesma chamada (o cartão tem que listar tudo o que você vai gravar). Depois do Sim, se precisar de um arquivo que não estava no cartão, diga ao aluno em 1 linha qual é antes de gravar.`);
           }
           if (res.existing === true) {
             return text(`Já pedi essa confirmação ao aluno e o cartão continua no chat ("${summary}"). Espere o clique; não mande de novo agora.`);
