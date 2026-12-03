@@ -13,13 +13,14 @@ import { execFile, spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { estadoPrimeira } from "./primeira.mjs";
 import { originalPath, pastaAntiga, pastaLoja } from "./originais.mjs";
+import { anexosDaMensagem, FOTO_MAX_BYTES, FOTO_TIMEOUT_MS, linhasFotos, recebidoPath } from "./recebidos.mjs";
 import { acquireLockFile } from "./lock.mjs";
 import { arsenalSnapshot } from "./arsenal.mjs";
 import { createMeta } from "./metaLogin.mjs";
 import { fileURLToPath } from "node:url";
 import { redactKeys, feedOn, PORTEIRO_ID_RE, porteiroAskCheck, ENV_ID_RE, ENV_LIBERA_MS, envAskCheck } from "../hooks/shared.mjs";
 
-const VERSION = "0.38.1";
+const VERSION = "0.39.0";
 const PAGE_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const BASE = (process.env.IRON_OFFICE_URL || "https://ironoffice.app").replace(/\/+$/, "");
 const KEY_PATH = join(homedir(), ".claude", "iron-office-api-key");
@@ -1851,6 +1852,37 @@ function porteiroResposta(meta) {
   return "[porteiro: carregue a skill estudar-instalacao antes de responder]\n";
 }
 
+// 0.39.0 (onda 75b): baixa as fotos que o aluno mandou pelo chat (rota do image_get, com a chave) pra pasta recebidos/
+// da loja da mensagem (sem loja: recebidos/ na base). Foto que falha não segura a mensagem: vira "não consegui baixar".
+// A loja da foto não precisa ser a da mensagem (o aluno pode ter trocado de loja entre anexar e enviar): o site só
+// devolve foto desta conta, e a pasta é sempre a da loja da mensagem.
+async function baixarFotos(ids, store) {
+  const out = [];
+  for (const id of ids) {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), FOTO_TIMEOUT_MS);
+    try {
+      const res = await fetch(`${BASE}/api/images/${id}/file?kind=original`, { headers: { "x-api-key": API_KEY }, signal: ctrl.signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const len = Number(res.headers.get("content-length"));
+      if (Number.isFinite(len) && len > FOTO_MAX_BYTES) throw new Error("grande demais");
+      if (!/^image\/(jpeg|png)/i.test(res.headers.get("content-type") ?? "")) throw new Error("não é imagem");
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (!buf.length || buf.length > FOTO_MAX_BYTES) throw new Error("vazia ou grande demais");
+      const { dir, file } = recebidoPath({ store, imageId: id });
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(file, buf);
+      out.push({ id, file });
+    } catch (e) {
+      log(`foto ${id.slice(0, 8)} da mensagem não baixou: ${e?.name === "AbortError" ? "demorou demais" : String(e?.message ?? e).slice(0, 80)}`);
+      out.push({ id, file: null });
+    } finally {
+      clearTimeout(t);
+    }
+  }
+  return out;
+}
+
 // Entrega em 2 fases: o pull reivindica (claimed); só confirma (ack → delivered) o que de fato
 // entrou na sessão. O que não for confirmado em 60 s o banco devolve pra fila.
 async function pullOnce() {
@@ -1896,7 +1928,10 @@ async function pullOnce() {
     const contaPrimeira = !system && !primeiraFeita && !(m.meta && typeof m.meta === "object" && m.meta.answer);
     const primeira = contaPrimeira ? linhaPrimeira(content) : "";
     const porteiro = system ? "" : porteiroResposta(m.meta);
-    const ok = await notify(system ? content : `${porteiro}${dica}${primeira}${storePrefix(store)}${content}`, {
+    // 0.39.0 (onda 75b): mensagem com foto ganha, depois do texto, a regra e uma linha [foto do aluno: <caminho>] por foto
+    const fotos = system ? [] : anexosDaMensagem(m.meta);
+    const corpo = fotos.length ? `${content}\n${linhasFotos(await baixarFotos(fotos, store))}` : content;
+    const ok = await notify(system ? content : `${porteiro}${dica}${primeira}${storePrefix(store)}${corpo}`, {
       chat_id: chatId,
       message_id: m.id,
       user: system ? "sistema" : "aluno",
