@@ -17584,7 +17584,7 @@ function envAskCheck(text2, options, { home = homedir3(), platform = process.pla
 }
 
 // src/server.mjs
-var VERSION = "0.39.0";
+var VERSION = "0.40.0";
 var PAGE_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 var BASE = (process.env.IRON_OFFICE_URL || "https://ironoffice.app").replace(/\/+$/, "");
 var KEY_PATH = join5(homedir4(), ".claude", "iron-office-api-key");
@@ -17798,9 +17798,15 @@ function localPathArg(v) {
 }
 var HANDLE_RE = /^[a-z0-9-]{1,255}$/;
 var VARIANT_GID_RE = /^gid:\/\/shopify\/ProductVariant\/\d{1,20}$/;
+var IMAGE_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function imageReferenceArg(r) {
   if (r === void 0 || r === null) return { value: void 0 };
-  if (typeof r !== "object" || Array.isArray(r)) return { error: "reference: { product_handle, variant_id?, media_index? }." };
+  if (typeof r !== "object" || Array.isArray(r)) return { error: "reference: { product_handle, variant_id?, media_index? } ou { image_id }." };
+  if (r.image_id !== void 0) {
+    if (Object.keys(r).length !== 1) return { error: "reference: { image_id } vai sozinho (sem product_handle, variant_id ou media_index)." };
+    if (typeof r.image_id !== "string" || !IMAGE_UUID_RE.test(r.image_id)) return { error: "reference.image_id: o id COMPLETO (UUID) da imagem na aba Imagens; link ou id curto n\xE3o vale." };
+    return { value: { image_id: r.image_id.toLowerCase() } };
+  }
   if (typeof r.product_handle !== "string" || !HANDLE_RE.test(r.product_handle)) return { error: "reference.product_handle: o handle do produto na Shopify." };
   const out = { product_handle: r.product_handle };
   if (r.variant_id !== void 0 && r.variant_id !== null && r.variant_id !== "") {
@@ -17812,6 +17818,12 @@ function imageReferenceArg(r) {
     out.media_index = r.media_index;
   }
   return { value: out };
+}
+function qualityPick(res) {
+  const out = {};
+  if (res.quality === "medium" || res.quality === "high") out.quality = res.quality;
+  if (typeof res.quality_text === "string") out.quality_text = redactKeys(res.quality_text, 200).text;
+  return out;
 }
 function refPick(r) {
   if (!r || typeof r !== "object") return {};
@@ -18305,15 +18317,16 @@ var TOOLS = DEGRADED ? [
         product_handle: { type: "string", description: "opcional: handle do produto na Shopify." },
         dry_run: { type: "boolean", description: "true = s\xF3 o custo estimado, o saldo do dia e o quote, sem gerar." },
         quote: { type: "string", description: "o `quote` que o dry_run devolveu (obrigat\xF3rio pra gerar)." },
+        quality: { type: "string", enum: ["medium", "high"], description: "0.40.0: qualidade da OpenAI. Sem ela: an\xFAncio = high, o resto = medium. high custa mais (o dry_run j\xE1 mostra). O fal s\xF3 tem medium. Mande a MESMA no dry_run e no gerar (o quote cobre a qualidade)." },
         reference: {
           type: "object",
-          description: "0.11.0: a FOTO REAL do produto na Shopify como refer\xEAncia (s\xF3 OpenAI). O site escolhe e baixa a foto; aqui s\xF3 qual: product_handle (obrigat\xF3rio), variant_id (gid://shopify/ProductVariant/<n>, a foto da variante) ou media_index (0\u20139, a posi\xE7\xE3o na p\xE1gina; 0 = a 1\xAA). Mande o MESMO reference no dry_run e no gerar (o quote cobre a foto).",
+          description: "A base da imagem (s\xF3 OpenAI). Dois jeitos: (1) 0.11.0, a FOTO REAL do produto na Shopify: product_handle (obrigat\xF3rio), variant_id (gid://shopify/ProductVariant/<n>) ou media_index (0\u20139; 0 = a 1\xAA); (2) 0.40.0, uma imagem da aba Imagens desta loja (a foto que o aluno enviou pelo chat, ou uma imagem j\xE1 gerada): { image_id } SOZINHO, o id COMPLETO. Varia\xE7\xE3o de uma imagem aprovada = image_id dela + o que muda no prompt (\xE9 edi\xE7\xE3o, n\xE3o come\xE7a do zero). Nunca URL: o site baixa a imagem. Mande o MESMO reference no dry_run e no gerar (o quote cobre a base).",
           properties: {
             product_handle: { type: "string" },
             variant_id: { type: "string" },
-            media_index: { type: "integer", minimum: 0, maximum: 9 }
-          },
-          required: ["product_handle"]
+            media_index: { type: "integer", minimum: 0, maximum: 9 },
+            image_id: { type: "string", description: "id COMPLETO (UUID) da imagem na aba Imagens; vai sozinho." }
+          }
         }
       },
       required: ["project_id", "prompt", "destination"]
@@ -18777,6 +18790,7 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
     if (args.dry_run !== void 0 && args.dry_run !== null && typeof args.dry_run !== "boolean") return text("dry_run tem que ser true ou false.", true);
     const refArg = imageReferenceArg(args.reference);
     if (refArg.error) return text(refArg.error, true);
+    if (args.quality !== void 0 && args.quality !== null && args.quality !== "medium" && args.quality !== "high") return text("quality: medium ou high.", true);
     const body = {
       prompt: scrubAdsText(prompt).slice(0, 1e3),
       request_text: typeof args.request_text === "string" ? scrubAdsText(args.request_text.trim()).slice(0, 1e3) : void 0,
@@ -18787,13 +18801,14 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
       product_handle: typeof args.product_handle === "string" ? args.product_handle : void 0,
       dry_run: args.dry_run === true,
       quote: typeof args.quote === "string" ? args.quote.slice(0, 120) : void 0,
-      reference: refArg.value
+      reference: refArg.value,
+      quality: args.quality ?? void 0
     };
     try {
       const res = await api(`/api/stores/${id}/images`, { method: "POST", body, timeoutMs: 18e4 });
       const page = (imgId) => typeof imgId === "string" && UUID_RE3.test(imgId) ? `${BASE}/images?image=${imgId}` : null;
       const imgs = Array.isArray(res.images) ? res.images.slice(0, 4).map((i) => ({ id: i?.id ?? null, url: page(i?.id) })) : [];
-      const pick2 = res.dry_run ? { ok: true, dry_run: true, provider: res.provider ?? null, destination: res.destination ?? null, n: res.n ?? n, estimate_usd: res.estimate_usd ?? null, cap_usd: res.cap_usd ?? null, cap_left_usd: res.cap_left_usd ?? null, fits: res.fits ?? null, quote: typeof res.quote === "string" ? res.quote : null, ...refPick(res.reference) } : {
+      const pick2 = res.dry_run ? { ok: true, dry_run: true, provider: res.provider ?? null, destination: res.destination ?? null, n: res.n ?? n, estimate_usd: res.estimate_usd ?? null, cap_usd: res.cap_usd ?? null, cap_left_usd: res.cap_left_usd ?? null, fits: res.fits ?? null, ...qualityPick(res), quote: typeof res.quote === "string" ? res.quote : null, ...refPick(res.reference) } : {
         ok: res.ok === true,
         id: res.id ?? null,
         url: page(res.id),
@@ -18803,6 +18818,7 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
         cost_usd: res.cost_usd ?? null,
         cost_kind: res.cost_kind ?? null,
         cap_left_usd: res.cap_left_usd ?? null,
+        ...qualityPick(res),
         ...imgs.length > 1 ? { images: imgs, proximo: "Mais de uma imagem: mostre por `ask` com `images` (os ids acima), pergunta 'Qual destas?'. Nunca mande os links no reply pra escolher." } : {},
         ...refPick(res.reference),
         ...res.partial ? { partial: true, generated: res.generated ?? null, saved: res.saved ?? null } : {}

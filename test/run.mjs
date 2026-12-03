@@ -1262,8 +1262,9 @@ async function runHook(home, url, input, channel = "1", hookPath = HOOK) {
     if (c.path === `/api/images/${IMG}/shopify` && c.method === "POST") return { status: 202, json: { ok: true, media_id: "gid://shopify/MediaImage/9", status: "processando", product_url: "https://loja.com/products/bota", url_assinada: "https://x.supabase.co/sign?token=SEGREDO" } };
     if (c.path === `/api/images/${IMG}/shopify` && c.method === "DELETE") return { json: { ok: true, removed: true } };
     if (c.path === `/api/stores/${LOJA}/images` && c.method === "POST") {
+      if (c.body?.reference?.image_id && c.body?.dry_run) return { json: { ok: true, dry_run: true, provider: "openai", estimate_usd: 0.2, cap_usd: 2, cap_left_usd: 2, fits: true, quote: "Q3", quality: "high", quality_text: "em qualidade alta" } };
       if (c.body?.reference && c.body?.dry_run) return { json: { ok: true, dry_run: true, provider: "openai", estimate_usd: 0.0529, cap_usd: 2, cap_left_usd: 2, fits: true, quote: "Q2", reference: { product: "Bota", photo: "foto principal" }, segredo: "x" } };
-      if (c.body?.dry_run) return { json: { ok: true, dry_run: true, provider: "openai", model: "gpt-image-2", destination: "feed", n: 1, estimate_usd: 0.0386, cap_usd: 2, cap_left_usd: 2, fits: true, quote: "1800000000000.QQQ", expires_at: "x" } };
+      if (c.body?.dry_run) return { json: { ok: true, dry_run: true, provider: "openai", model: "gpt-image-2", destination: "feed", n: 1, estimate_usd: 0.0386, cap_usd: 2, cap_left_usd: 2, fits: true, quote: "1800000000000.QQQ", expires_at: "x", quality: "ultra" } };
       if (c.body?.n === 2) return { json: { ok: true, id: IMG, width: 1080, height: 1080, provider: "fal", cost_usd: 0.06, cost_kind: "estimado", cap_left_usd: 1, images: [{ id: IMG, url: "https://x.supabase.co/a?token=t" }, { id: IMG2, url: "https://x.supabase.co/b?token=t" }] } };
       if (c.body?.destination === "story") return { json: { ok: true, id: "img-nao-uuid", url: "https://x.supabase.co/c?token=t", width: 1080, height: 1920 } };
       if (c.body?.destination === "banner") return { status: 429, json: { ok: false, reason: "limite do dia", cap_left_usd: 0, error: "O limite de hoje acabou (US$ 2)." } };
@@ -1300,6 +1301,11 @@ async function runHook(home, url, input, channel = "1", hookPath = HOOK) {
   call(s, 20, { ...base, dry_run: true, reference: { product_handle: "bota", media_index: 0, url: "https://evil.com/x.png" } });
   call(s, 21, { ...base, reference: { product_handle: "Bota X" } });
   call(s, 22, { ...base, reference: { product_handle: "bota", variant_id: "11" } });
+  // 0.40.0 (onda 82): base por imagem da aba Imagens e qualidade
+  call(s, 27, { ...base, dry_run: true, quality: "high", reference: { image_id: "AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE" } });
+  call(s, 28, { ...base, reference: { image_id: "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee", product_handle: "bota" } });
+  call(s, 29, { ...base, reference: { image_id: "https://evil.com/x.png" } });
+  call(s, 30, { ...base, quality: "ultra" });
   const shop = (id, args) => s.send({ jsonrpc: "2.0", id, method: "tools/call", params: { name: "image_to_shopify", arguments: args } });
   shop(23, { image_id: IMG, project_id: LOJA, product_handle: "bota", alt: "fale com ana@x.com (31) 91234-5678" });
   shop(24, { image_id: IMG, project_id: LOJA, product_handle: "bota", variant_ids: Array(11).fill("gid://shopify/ProductVariant/1") });
@@ -1325,6 +1331,11 @@ async function runHook(home, url, input, channel = "1", hookPath = HOOK) {
   const refPost = posts.find((c) => c.body?.reference);
   check("image_generate (0.11.0): reference vai só com os 3 campos (a URL fica pra trás) e volta com produto e foto", refPost && JSON.stringify(refPost.body.reference) === JSON.stringify({ product_handle: "bota", media_index: 0 }) && /"reference":\{"product":"Bota","photo":"foto principal"\}/.test(txt(s, 20)) && !/segredo/.test(txt(s, 20)), JSON.stringify(refPost?.body?.reference) + " " + txt(s, 20));
   check("image_generate (0.11.0): reference com handle ou variante inválidos recusada antes de sair", res(s, 21)?.isError === true && res(s, 22)?.isError === true && !posts.some((c) => c.body?.reference?.product_handle === "Bota X" || c.body?.reference?.variant_id === "11"), txt(s, 21) + txt(s, 22));
+  const imgRef = posts.find((c) => c.body?.reference?.image_id);
+  check("image_generate (0.40.0): reference { image_id } vai sozinho, em minúsculas, com a qualidade pedida", imgRef && JSON.stringify(imgRef.body.reference) === JSON.stringify({ image_id: "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee" }) && imgRef.body.quality === "high", JSON.stringify(imgRef?.body));
+  check("image_generate (0.40.0): image_id junto de product_handle, image_id que é link e quality fora da lista recusados antes de sair", res(s, 28)?.isError === true && res(s, 29)?.isError === true && res(s, 30)?.isError === true && !posts.some((c) => c.body?.quality === "ultra" || /evil/.test(JSON.stringify(c.body?.reference ?? {}))), txt(s, 28) + txt(s, 29) + txt(s, 30));
+  check("image_generate (0.40.0, gate r1): quality e quality_text do site voltam no dry_run; quality fora da lista vinda do site é descartada", /"quality":"high"/.test(txt(s, 27)) && /"quality_text":"em qualidade alta"/.test(txt(s, 27)) && !/"quality":"ultra"/.test(txt(s, 10)), txt(s, 27) + " | " + txt(s, 10));
+  check("image_generate (0.40.0): sem quality, nada vai (o site decide pela etiqueta)", real && real.body.quality === undefined, JSON.stringify(real?.body));
   const shopCalls = f.calls.filter((c) => c.path.endsWith("/shopify"));
   const up = shopCalls.find((c) => c.method === "POST");
   check("image_to_shopify: sobe com handle e alt filtrado (e-mail e telefone viram [removido])", up && up.body.product_handle === "bota" && !/@|91234/.test(up.body.alt) && /\[removido\]/.test(up.body.alt), JSON.stringify(up?.body));
@@ -1337,6 +1348,7 @@ async function runHook(home, url, input, channel = "1", hookPath = HOOK) {
   check("image_to_shopify: a descrição manda perguntar pelo ask antes de subir", /`ask`/.test(shopTool?.description ?? "") && /nunca suba sem o sim/.test(shopTool?.description ?? ""), (shopTool?.description ?? "").slice(0, 80));
   const tool = s.out.find((o) => o.msg.id === 15)?.msg.result?.tools?.find((t) => t.name === "image_generate");
   check("image_generate: a descrição manda dry_run + ask + quote antes de gerar", /dry_run: true/.test(tool?.description ?? "") && /`ask`/.test(tool?.description ?? "") && /só gere no Sim/.test(tool?.description ?? "") && /quote/.test(tool?.description ?? ""), (tool?.description ?? "").slice(0, 80));
+  check("image_generate (0.40.0): o esquema tem quality (medium|high) e reference.image_id, sem product_handle obrigatório", JSON.stringify(tool?.inputSchema?.properties?.quality?.enum) === '["medium","high"]' && !!tool?.inputSchema?.properties?.reference?.properties?.image_id && !tool?.inputSchema?.properties?.reference?.required && /image_id/.test(tool?.inputSchema?.properties?.reference?.description ?? ""), JSON.stringify(tool?.inputSchema?.properties?.reference ?? {}).slice(0, 120));
   s.p.kill();
   f.srv.close();
 }
@@ -2910,7 +2922,7 @@ async function runHook(home, url, input, channel = "1", hookPath = HOOK) {
   const g = js(s, 18);
   check("59 image_generate com 2+ imagens: 'proximo' manda a ask com images, nunca os links", /`ask` com `images`/.test(g.proximo ?? "") && g.images?.length === 2 && !/sign\.supabase/.test(txt(s, 18)), txt(s, 18));
   const init = s.out.find((o) => o.msg.id === 1)?.msg.result;
-  check("59 bloco de instruções no tamanho atual (BLOCO_ATUAL) e sem image_get nele", (init?.instructions ?? "").length === BLOCO_ATUAL && !(init?.instructions ?? "").includes("image_get") && init?.serverInfo?.version === VERSAO_ATUAL && VERSAO_ATUAL === "0.39.0", `${(init?.instructions ?? "").length} ${init?.serverInfo?.version}`);
+  check("59 bloco de instruções no tamanho atual (BLOCO_ATUAL) e sem image_get nele", (init?.instructions ?? "").length === BLOCO_ATUAL && !(init?.instructions ?? "").includes("image_get") && init?.serverInfo?.version === VERSAO_ATUAL && VERSAO_ATUAL === "0.40.0", `${(init?.instructions ?? "").length} ${init?.serverInfo?.version}`);
   s.p.kill();
   f.srv.close();
 }
