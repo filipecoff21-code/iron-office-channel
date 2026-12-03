@@ -1857,30 +1857,31 @@ function porteiroResposta(meta) {
 // A loja da foto não precisa ser a da mensagem (o aluno pode ter trocado de loja entre anexar e enviar): o site só
 // devolve foto desta conta, e a pasta é sempre a da loja da mensagem.
 async function baixarFotos(ids, store) {
-  const out = [];
-  for (const id of ids) {
+  // gate r1: as fotos baixam JUNTAS (4 lentas em fila passavam dos 60 s da reivindicação e a mensagem voltava pra fila),
+  // sem seguir redirecionamento (a chave nunca vai pra outro endereço; a rota do arquivo responde direto)
+  return Promise.all(ids.map(async (id) => {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), FOTO_TIMEOUT_MS);
     try {
-      const res = await fetch(`${BASE}/api/images/${id}/file?kind=original`, { headers: { "x-api-key": API_KEY }, signal: ctrl.signal });
+      const res = await fetch(`${BASE}/api/images/${id}/file?kind=original`, { headers: { "x-api-key": API_KEY }, signal: ctrl.signal, redirect: "manual" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const len = Number(res.headers.get("content-length"));
       if (Number.isFinite(len) && len > FOTO_MAX_BYTES) throw new Error("grande demais");
-      if (!/^image\/(jpeg|png)/i.test(res.headers.get("content-type") ?? "")) throw new Error("não é imagem");
+      const tipo = /^image\/(jpeg|png)/i.exec(res.headers.get("content-type") ?? "");
+      if (!tipo) throw new Error("não é imagem");
       const buf = Buffer.from(await res.arrayBuffer());
       if (!buf.length || buf.length > FOTO_MAX_BYTES) throw new Error("vazia ou grande demais");
-      const { dir, file } = recebidoPath({ store, imageId: id });
+      const { dir, file } = recebidoPath({ store, imageId: id, ext: tipo[1].toLowerCase() === "png" ? "png" : "jpg" });
       mkdirSync(dir, { recursive: true });
       writeFileSync(file, buf);
-      out.push({ id, file });
+      return { id, file };
     } catch (e) {
       log(`foto ${id.slice(0, 8)} da mensagem não baixou: ${e?.name === "AbortError" ? "demorou demais" : String(e?.message ?? e).slice(0, 80)}`);
-      out.push({ id, file: null });
+      return { id, file: null };
     } finally {
       clearTimeout(t);
     }
-  }
-  return out;
+  }));
 }
 
 // Entrega em 2 fases: o pull reivindica (claimed); só confirma (ack → delivered) o que de fato
