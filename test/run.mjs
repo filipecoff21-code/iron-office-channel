@@ -960,11 +960,19 @@ async function runHook(home, url, input, channel = "1", hookPath = HOOK) {
   call(s, 5, "shop_query", { query: "{ shop { name } }" });
   call(s, 6, "reply", { chat_id: "c1", text: "na outra", project_id: OUTRA });
   call(s, 7, "reply", { chat_id: "c1", text: "lixo", project_id: "nao-e-uuid" });
+  // 0.41.0 (onda 82.1): imagens dentro do chat
+  const IMG = "aaaaaaaa-0000-4000-8000-00000000000A";
+  call(s, 108, "reply", { chat_id: "c1", text: "Ficou assim:", images: [IMG] });
+  call(s, 109, "reply", { chat_id: "c1", text: "torta", images: ["https://x/y.jpg"] });
+  call(s, 110, "reply", { chat_id: "c1", text: "repetida", images: [IMG, IMG.toLowerCase()] });
+  call(s, 111, "reply", { chat_id: "c1", text: "vazia", images: [] });
   await sleep(1200);
   const replies = f.calls.filter((c) => c.path === "/api/chat/messages");
   check("reply leva meta.project_id da última mensagem", replies[0]?.body?.meta?.project_id === LOJA, JSON.stringify(replies[0]?.body));
   check("reply com project_id explícito vai pra ela", replies[1]?.body?.meta?.project_id === OUTRA, JSON.stringify(replies[1]?.body));
   check("project_id que não é uuid cai na loja da última mensagem", replies[2]?.body?.meta?.project_id === LOJA, JSON.stringify(replies[2]?.body));
+  check("0.41.0: reply com images leva meta.images (minúsculas) junto da loja", JSON.stringify(replies[3]?.body?.meta) === JSON.stringify({ project_id: LOJA, images: [IMG.toLowerCase()] }), JSON.stringify(replies[3]?.body));
+  check("0.41.0: images com link, repetida ou vazia: erro pro Iron e nada enviado", [109, 110, 111].every((i) => result(s, i)?.isError === true && /images:/.test(txt(s, i))) && replies.length === 4, replies.length + " " + txt(s, 109));
   check("deliver leva project_id da última mensagem", f.calls.find((c) => c.path === "/api/deliverables")?.body?.project_id === LOJA);
   let st = {};
   try { st = JSON.parse(txt(s, 4)); } catch {}
@@ -2922,7 +2930,7 @@ async function runHook(home, url, input, channel = "1", hookPath = HOOK) {
   const g = js(s, 18);
   check("59 image_generate com 2+ imagens: 'proximo' manda a ask com images, nunca os links", /`ask` com `images`/.test(g.proximo ?? "") && g.images?.length === 2 && !/sign\.supabase/.test(txt(s, 18)), txt(s, 18));
   const init = s.out.find((o) => o.msg.id === 1)?.msg.result;
-  check("59 bloco de instruções no tamanho atual (BLOCO_ATUAL) e sem image_get nele", (init?.instructions ?? "").length === BLOCO_ATUAL && !(init?.instructions ?? "").includes("image_get") && init?.serverInfo?.version === VERSAO_ATUAL && VERSAO_ATUAL === "0.40.0", `${(init?.instructions ?? "").length} ${init?.serverInfo?.version}`);
+  check("59 bloco de instruções no tamanho atual (BLOCO_ATUAL) e sem image_get nele", (init?.instructions ?? "").length === BLOCO_ATUAL && !(init?.instructions ?? "").includes("image_get") && init?.serverInfo?.version === VERSAO_ATUAL && VERSAO_ATUAL === "0.41.0", `${(init?.instructions ?? "").length} ${init?.serverInfo?.version}`);
   s.p.kill();
   f.srv.close();
 }
@@ -3657,6 +3665,52 @@ async function runHook(home, url, input, channel = "1", hookPath = HOOK) {
   check("75b: aviso do sistema nunca baixa foto", f2.calls.every((x) => !x.path.startsWith("/api/images/")) && notifs(s2.out).some((o) => o.msg.params.content === "pedido 12 confirmado"), JSON.stringify(notifs(s2.out).map((o) => o.msg.params.content)));
   s2.p.kill();
   f2.srv.close();
+}
+
+// ── onda 82.1 (0.41.0): image_logo, o logo oficial da loja por cima, pelo site ──
+{
+  console.log("onda 82.1 (0.41.0)");
+  const LOJA = "82182182-1821-4821-8821-821821821821";
+  const IMG = "82100001-2345-4678-9abc-def012345678", NOVA = "82100002-2345-4678-9abc-def012345678";
+  const SEMLOGO = "82100003-2345-4678-9abc-def012345678", VELHO = "82100004-2345-4678-9abc-def012345678", OUTRA = "82100005-2345-4678-9abc-def012345678";
+  const f = await fakeOffice((c) => {
+    if (c.path === "/api/chat/pull") return { json: { dashboard_open: true, messages: [] } };
+    if (c.path === `/api/images/${IMG}/logo` && c.method === "POST") return { json: { image: { id: NOVA, width: 1080, height: 1350, url: "https://supabase/x?token=1", original_id: IMG }, variant: "branco", sugestao: "branco" } };
+    if (c.path === `/api/images/${SEMLOGO}/logo`) return { status: 409, json: { reason: "sem logo", error: "A loja ainda não tem logo cadastrado. Cadastre o PNG com fundo transparente em Imagens → Logo da loja." } };
+    if (c.path === `/api/images/${VELHO}/logo`) return { status: 404, raw: Buffer.from("<html>404</html>"), headers: { "content-type": "text/html" } };
+    if (c.path === `/api/images/${OUTRA}/logo`) return { status: 404, json: { error: "Imagem não encontrada." } };
+  });
+  const call = (s, id, name, args) => s.send({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } });
+  const res = (s, id) => s.out.find((o) => o.msg.id === id)?.msg.result;
+  const txt = (s, id) => res(s, id)?.content?.[0]?.text ?? "";
+  const js = (s, id) => { try { return JSON.parse(txt(s, id)); } catch { return {}; } };
+  const s = startServer(casa(), f.url, { IRON_OFFICE_CHANNEL: "1" });
+  s.handshake();
+  await sleep(1500);
+  s.send({ jsonrpc: "2.0", id: 2, method: "tools/list" });
+  call(s, 3, "image_logo", { project_id: LOJA, image_id: IMG.toUpperCase(), position: "sup_dir", size: "medio" });
+  call(s, 4, "image_logo", { project_id: LOJA, image_id: SEMLOGO, position: "inf_dir", size: "medio" });
+  call(s, 5, "image_logo", { project_id: LOJA, image_id: VELHO, position: "inf_dir", size: "medio" });
+  call(s, 6, "image_logo", { project_id: LOJA, image_id: OUTRA, position: "inf_dir", size: "medio" });
+  call(s, 7, "image_logo", { project_id: LOJA, image_id: IMG, position: "meio", size: "medio" });
+  call(s, 8, "image_logo", { project_id: LOJA, image_id: IMG, position: "sup_dir", size: "enorme" });
+  call(s, 9, "image_logo", { project_id: LOJA, image_id: "8210000", position: "sup_dir", size: "medio" });
+  call(s, 10, "image_logo", { project_id: LOJA, image_id: IMG, position: "sup_dir", size: "medio", variant: "azul" });
+  call(s, 11, "image_logo", { project_id: LOJA, image_id: IMG, position: "inf_esq", size: "pequeno", variant: "escuro" });
+  await sleep(1000);
+  const tools = s.out.find((o) => o.msg.id === 2)?.msg.result?.tools ?? [];
+  const tl = tools.find((t) => t.name === "image_logo");
+  check("82.1 image_logo existe, proíbe compor por conta própria e lista posições, tamanhos e versões", !!tl && /NUNCA desenhe, cole ou componha/.test(tl.description) && JSON.stringify(tl.inputSchema.properties.position.enum) === '["sup_esq","sup_dir","inf_esq","inf_dir","topo_centro"]' && JSON.stringify(tl.inputSchema.required) === '["project_id","image_id","position","size"]', tl?.description?.slice(0, 120));
+  const l3 = js(s, 3);
+  const post3 = f.calls.find((c) => c.path === `/api/images/${IMG}/logo`);
+  check("82.1 image_logo: POST na rota com a chave, id em minúsculas e project_id; devolve a imagem NOVA com o link da aba (nunca o do balde)", l3.ok === true && l3.image?.id === NOVA && l3.image?.url === `${f.url}/images?image=${NOVA}` && !txt(s, 3).includes("supabase") && post3?.key === KEY && post3?.body?.project_id === LOJA && !("variant" in (post3?.body ?? {})), txt(s, 3));
+  const l4 = js(s, 4);
+  check("82.1 'sem logo': ok false com a frase do site e 'entregue sem logo'", l4.ok === false && l4.reason === "sem logo" && /Logo da loja/.test(l4.error) && /SEM logo/.test(l4.proximo ?? ""), txt(s, 4));
+  check("82.1 site velho (404 sem frase) = entregue sem logo; 404 com frase = imagem não encontrada", /ainda não põe o logo/.test(txt(s, 5)) && /não componha/.test(txt(s, 5)) && /não encontrada nesta loja/.test(txt(s, 6)), `${txt(s, 5)} | ${txt(s, 6)}`);
+  check("82.1 posição, tamanho, id curto e versão fora da lista: erro sem rede", [7, 8, 9, 10].every((i) => res(s, i)?.isError === true) && f.calls.filter((c) => c.path.endsWith("/logo")).length === 5, String(f.calls.filter((c) => c.path.endsWith("/logo")).length));
+  check("82.1 versão pedida vai pro site", f.calls.some((c) => c.path === `/api/images/${IMG}/logo` && c.body?.variant === "escuro" && c.body?.position === "inf_esq" && c.body?.size === "pequeno"));
+  s.p.kill();
+  f.srv.close();
 }
 
 for (const d of lixo) {

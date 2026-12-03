@@ -17584,7 +17584,7 @@ function envAskCheck(text2, options, { home = homedir3(), platform = process.pla
 }
 
 // src/server.mjs
-var VERSION = "0.40.0";
+var VERSION = "0.41.0";
 var PAGE_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 var BASE = (process.env.IRON_OFFICE_URL || "https://ironoffice.app").replace(/\/+$/, "");
 var KEY_PATH = join5(homedir4(), ".claude", "iron-office-api-key");
@@ -17799,6 +17799,14 @@ function localPathArg(v) {
 var HANDLE_RE = /^[a-z0-9-]{1,255}$/;
 var VARIANT_GID_RE = /^gid:\/\/shopify\/ProductVariant\/\d{1,20}$/;
 var IMAGE_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function replyImagesArg(raw) {
+  if (raw === void 0 || raw === null) return {};
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > 4) return { error: "images: de 1 a 4 ids de imagem da aba Imagens (ou n\xE3o mande o campo)." };
+  if (raw.some((v) => typeof v !== "string" || !IMAGE_UUID_RE.test(v))) return { error: "images: o id COMPLETO (UUID) de cada imagem, o que o image_generate devolveu; link ou id curto n\xE3o vale." };
+  const ids = raw.map((v) => v.toLowerCase());
+  if (new Set(ids).size !== ids.length) return { error: "images: id repetido." };
+  return { value: ids };
+}
 function imageReferenceArg(r) {
   if (r === void 0 || r === null) return { value: void 0 };
   if (typeof r !== "object" || Array.isArray(r)) return { error: "reference: { product_handle, variant_id?, media_index? } ou { image_id }." };
@@ -18151,7 +18159,12 @@ var TOOLS = DEGRADED ? [
       properties: {
         chat_id: { type: "string", description: "O chat_id da tag <channel> recebida." },
         text: { type: "string", description: "Texto da resposta, markdown simples." },
-        project_id: { type: "string", description: "Opcional: id da loja. Sem ele, vai pra loja da \xFAltima mensagem." }
+        project_id: { type: "string", description: "Opcional: id da loja. Sem ele, vai pra loja da \xFAltima mensagem." },
+        images: {
+          type: "array",
+          items: { type: "string" },
+          description: "Opcional (0.41.0): 1 a 4 ids COMPLETOS de imagens da aba Imagens (os que o image_generate devolveu) pra aparecerem dentro do chat, embaixo do texto; tocar abre grande. Imagem nova pronta = mande aqui, al\xE9m do link no texto."
+        }
       },
       required: ["chat_id", "text"]
     }
@@ -18358,6 +18371,21 @@ var TOOLS = DEGRADED ? [
     }
   },
   {
+    name: "image_logo",
+    description: "0.41.0 (onda 82.1): o SITE p\xF5e o logo OFICIAL da loja (o arquivo que o aluno cadastrou em Imagens \u2192 Logo da loja) por cima de uma imagem pronta e grava uma imagem NOVA na aba Imagens (custo zero; a original fica intacta). Use no an\xFAncio, depois de conferir as letras (skill `imagens`, 'Logo real no criativo'), e quando o aluno pedir 'p\xF5e o logo', 'logo embaixo \xE0 direita', 'logo maior', 'logo branco'. Escolha a posi\xE7\xE3o que n\xE3o cobre t\xEDtulo, produto nem bot\xE3o. Sem `variant`, o site mede o fundo onde o logo cai e escolhe a vers\xE3o (`sugestao`). Resposta: { ok: true, image: { id, url }, variant, sugestao } (a imagem nova: \xE9 ela que vai no 'Pronta' e no `images` do reply). Recusa: { ok: false, reason: 'sem logo' (a loja n\xE3o cadastrou: diga como cadastrar) | 'sem versao' | 'sem loja', error }. NUNCA desenhe, cole ou componha o logo por conta pr\xF3pria (nada de script, editor ou modelo de imagem pra isso). S\xF3 na sess\xE3o aberta com ironoffice.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        project_id: { type: "string", description: "id da loja (o `id:` da linha [loja: \u2026])." },
+        image_id: { type: "string", description: "id COMPLETO da imagem (UUID) que recebe o logo. Imagem que j\xE1 tem logo: o site usa a original dela." },
+        position: { type: "string", enum: ["sup_esq", "sup_dir", "inf_esq", "inf_dir", "topo_centro"], description: "Onde o logo vai: canto superior esquerdo/direito, inferior esquerdo/direito, ou centro em cima. Margem de 5% da borda." },
+        size: { type: "string", enum: ["pequeno", "medio", "grande"], description: "14%, 20% ou 26% da largura. Padr\xE3o da skill: medio." },
+        variant: { type: "string", enum: ["claro", "escuro", "branco"], description: "Opcional: a vers\xE3o do logo (pra fundo claro, pra fundo escuro, toda branca). S\xF3 se o aluno pediu; sem ela o site escolhe pelo fundo." }
+      },
+      required: ["project_id", "image_id", "position", "size"]
+    }
+  },
+  {
     name: "spy_run",
     description: "Pede ao Iron Office pra rodar a Biblioteca de An\xFAncios da Meta no Apify com a chave do aluno (skill `espiar`; a chave fica no servidor, nunca pe\xE7a nem use APIFY_TOKEN). Um pa\xEDs por chamada: regi\xE3o com mais de um pa\xEDs = uma chamada por pa\xEDs (`dry_run` de cada um, um `quote` por pa\xEDs). `terms` na l\xEDngua do pa\xEDs, s\xF3 o tipo do produto e o uso, sem marca nem nome de modelo. Sempre primeiro com `dry_run: true`: devolve `estimate_usd`, `runs_left` e `quote` (vale 15 min). Depois o `ask` do custo (Sim / N\xE3o). S\xF3 no Sim, chame de novo com o mesmo pedido e o `quote`: devolve `items` (an\xFAncios enxutos), `references` (at\xE9 5 p\xE1ginas cujo an\xFAncio fala do produto, sem marketplace) e `dropped` (o que ficou de fora e por qu\xEA: diga ao aluno). Respostas `{ ok: false, reason }`: `sem apify` (mande os 3 passos: Integra\xE7\xF5es \u2192 Apify \u2192 colar o token), `sem or\xE7amento`, `limite do dia`, `sem cr\xE9dito no Apify`, `chave inv\xE1lida`, `muitas seguidas`, `demorou` (pode ter cobrado; tente com menos an\xFAncios), `apify fora`, `sem resposta`. O `quote` vale uma rodada: tentar de novo \xE9 custo e sim de novo. S\xF3 na sess\xE3o aberta com ironoffice.",
     inputSchema: {
@@ -18477,11 +18505,14 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
     const body = redactKeys(String(args.text ?? "").trim(), REPLY_MAX).text;
     if (!body) return text("Texto vazio.", true);
     if (chatId === "system") return text("chat_id=system \xE9 aviso do canal; n\xE3o precisa responder.", true);
+    const imgs = replyImagesArg(args.images);
+    if (imgs.error) return text(imgs.error, true);
     try {
       const store = storeArg(args);
+      const meta3 = { ...store ? { project_id: store } : {}, ...imgs.value ? { images: imgs.value } : {} };
       await api("/api/chat/messages", {
         method: "POST",
-        body: { conversation_id: chatId || null, text: body, ...store ? { meta: { project_id: store } } : {} }
+        body: { conversation_id: chatId || null, text: body, ...Object.keys(meta3).length ? { meta: meta3 } : {} }
       });
       return text("Enviado ao Iron Office." + avisosDoReply(chatId || DEFAULT_CONVERSATION, body));
     } catch (e) {
@@ -18975,6 +19006,50 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
     } catch (e) {
       if (e?.name === "AbortError") return text("O site demorou demais pra fazer o vetor; tente de novo em 1 minuto.", true);
       return text(`N\xE3o deu pra fazer o vetor: ${String(e?.message ?? e).slice(0, 200)}`, true);
+    } finally {
+      clearTimeout(t);
+    }
+  }
+  if (name === "image_logo") {
+    if (mode !== "active") return text(`Esta sess\xE3o n\xE3o p\xF5e logo pelo Iron Office (modo: ${MODE_LABEL[mode]}).`, true);
+    const id = String(args.project_id ?? "").trim().toLowerCase();
+    if (!UUID_RE3.test(id)) return text("project_id inv\xE1lido: use o id da loja (linha [loja: \u2026] ou shop_status).", true);
+    const imageId = String(args.image_id ?? "").trim().toLowerCase();
+    if (!UUID_RE3.test(imageId)) return text("image_id: o id COMPLETO (UUID) da imagem. Id curto ou link n\xE3o vale.", true);
+    if (!["sup_esq", "sup_dir", "inf_esq", "inf_dir", "topo_centro"].includes(args.position)) return text("position: sup_esq, sup_dir, inf_esq, inf_dir ou topo_centro.", true);
+    if (!["pequeno", "medio", "grande"].includes(args.size)) return text("size: pequeno, medio ou grande.", true);
+    if (args.variant !== void 0 && args.variant !== null && !["claro", "escuro", "branco"].includes(args.variant)) return text("variant: claro, escuro ou branco (ou n\xE3o mande).", true);
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 6e4);
+    try {
+      const res = await fetch(`${BASE}/api/images/${imageId}/logo`, {
+        method: "POST",
+        headers: { "x-api-key": API_KEY, "content-type": "application/json" },
+        signal: ctrl.signal,
+        body: JSON.stringify({ project_id: id, position: args.position, size: args.size, ...args.variant ? { variant: args.variant } : {} })
+      });
+      if (res.status === 401) return text("Chave do Iron Office inv\xE1lida: refa\xE7a o passo 2 em ironoffice.app/onboarding.", true);
+      const j0 = await res.json().catch(() => null);
+      const j = j0 && typeof j0 === "object" ? j0 : {};
+      if (res.status === 404) return text(/não encontrada/i.test(String(j.error ?? "")) ? "Imagem n\xE3o encontrada nesta loja (apagada, de outra loja ou de outra conta). Confira o id na aba Imagens." : "O site do Iron Office ainda n\xE3o p\xF5e o logo. Entregue a imagem sem logo e siga; n\xE3o componha por conta pr\xF3pria.", true);
+      if (res.status === 409) return text(JSON.stringify({
+        ok: false,
+        reason: typeof j.reason === "string" ? j.reason.slice(0, 20) : "sem logo",
+        error: String(j.error ?? "").slice(0, 240),
+        proximo: "Entregue a imagem SEM logo e diga a frase do `error` em 1 linha. Nunca desenhe ou cole o logo por outro caminho."
+      }));
+      const img = j.image && typeof j.image === "object" ? j.image : null;
+      if (!res.ok || !img || typeof img.id !== "string" || !UUID_RE3.test(img.id)) return text(`N\xE3o deu pra p\xF4r o logo: ${String(j.error ?? `HTTP ${res.status}`).slice(0, 200)}`, true);
+      return text(JSON.stringify({
+        ok: true,
+        image: { id: img.id, url: `${BASE}/images?image=${img.id}`, original_id: typeof img.original_id === "string" ? img.original_id : imageId },
+        variant: j.variant ?? null,
+        sugestao: j.sugestao ?? null,
+        proximo: "Abra a imagem nova (image_get) e confira: o logo n\xE3o cobre texto nem produto. Ok \u2192 'Pronta' com o url dela e `images: [<id dela>]` no reply. Cobriu \u2192 image_logo de novo noutro canto."
+      }));
+    } catch (e) {
+      if (e?.name === "AbortError") return text("O site demorou demais pra p\xF4r o logo; tente de novo em 1 minuto.", true);
+      return text(`N\xE3o deu pra p\xF4r o logo: ${String(e?.message ?? e).slice(0, 200)}`, true);
     } finally {
       clearTimeout(t);
     }
