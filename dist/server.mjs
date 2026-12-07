@@ -26054,6 +26054,20 @@ var PRESENCE_KEY = "iron";
 var JUNTA_MS = 300;
 var TICKET_MS = 6 * 60 * 6e4;
 var BACKOFF_MAX_MS = 6e4;
+var ESTAVEL_MS = 6e4;
+var BILHETE_MIN_MS = 5 * 6e4;
+function urlAceita(u) {
+  if (typeof u !== "string") return false;
+  let x;
+  try {
+    x = new URL(u);
+  } catch {
+    return false;
+  }
+  if (!x.hostname) return false;
+  if (x.protocol === "wss:") return true;
+  return x.protocol === "ws:" && ["127.0.0.1", "localhost", "[::1]"].includes(x.hostname);
+}
 var num = (env, nome, padrao, min, max) => {
   const n = Number(env?.[nome]);
   return Number.isFinite(n) && n >= min && n <= max ? n : padrao;
@@ -26061,6 +26075,8 @@ var num = (env, nome, padrao, min, max) => {
 function createBell({ ticket, onRing, onState, log: log2, version: version2, session, env = process.env }) {
   const ticketMs = num(env, "IRON_OFFICE_BELL_TICKET_MS", TICKET_MS, 1e3, TICKET_MS);
   const heartbeatMs = num(env, "IRON_OFFICE_BELL_HEARTBEAT_MS", 25e3, 200, 6e4);
+  const estavelMs = num(env, "IRON_OFFICE_BELL_ESTAVEL_MS", ESTAVEL_MS, 100, ESTAVEL_MS);
+  const bilheteMinMs = num(env, "IRON_OFFICE_BELL_BILHETE_MIN_MS", BILHETE_MIN_MS, 0, BILHETE_MIN_MS);
   let client = null;
   let channel = null;
   let stopped2 = false;
@@ -26071,6 +26087,8 @@ function createBell({ ticket, onRing, onState, log: log2, version: version2, ses
   let up = false;
   let gen = 0;
   let current = null;
+  let currentAt = 0;
+  let estavel = null;
   function setUp(v, info) {
     if (v === up) return;
     up = v;
@@ -26078,6 +26096,8 @@ function createBell({ ticket, onRing, onState, log: log2, version: version2, ses
   }
   function teardown() {
     gen++;
+    clearTimeout(estavel);
+    estavel = null;
     const c = client, ch = channel;
     client = null;
     channel = null;
@@ -26105,7 +26125,10 @@ function createBell({ ticket, onRing, onState, log: log2, version: version2, ses
     clearTimeout(retry);
     backoff2 = Math.min(backoff2 ? backoff2 * 2 : 1e3, BACKOFF_MAX_MS);
     log2(`campainha fora (${motivo}); tenta de novo em ${Math.round(backoff2 / 1e3)} s`);
-    retry = setTimeout(() => connect(novoBilhete), backoff2);
+    retry = setTimeout(() => {
+      retry = null;
+      connect(novoBilhete);
+    }, backoff2);
     retry.unref?.();
   }
   function ring() {
@@ -26125,12 +26148,23 @@ function createBell({ ticket, onRing, onState, log: log2, version: version2, ses
       log2(`bilhete da campainha falhou: ${String(e?.message ?? e).slice(0, 80)}`);
     }
     if (!t || typeof t !== "object") return null;
-    const ok = t.mode === "bell" && typeof t.topic === "string" && /^[0-9a-f]{64}$/.test(t.topic) && typeof t.url === "string" && /^wss?:\/\//.test(t.url) && typeof t.anon_key === "string" && t.anon_key.length > 0;
+    const ok = t.mode === "bell" && typeof t.topic === "string" && /^[0-9a-f]{64}$/.test(t.topic) && urlAceita(t.url) && typeof t.anon_key === "string" && t.anon_key.length > 0;
+    if (t.mode === "bell" && !ok) log2("bilhete da campainha veio incompleto: volta ao la\xE7o");
     return ok ? t : { mode: "poll" };
   }
   async function connect(novoBilhete = false) {
+    try {
+      await conecta(novoBilhete);
+    } catch {
+      if (!stopped2) agenda("erro ao conectar", true);
+    }
+  }
+  async function conecta(novoBilhete) {
     if (stopped2) return;
-    if (novoBilhete || !current) {
+    clearTimeout(retry);
+    retry = null;
+    if (client || channel) teardown();
+    if (!current || novoBilhete && Date.now() - currentAt >= bilheteMinMs) {
       const t2 = await pedeBilhete2();
       if (stopped2) return;
       if (!t2) return agenda("sem bilhete", true);
@@ -26141,7 +26175,9 @@ function createBell({ ticket, onRing, onState, log: log2, version: version2, ses
         return;
       }
       current = t2;
+      currentAt = Date.now();
     }
+    if (client || channel) teardown();
     const my = ++gen;
     const t = current;
     client = new import_realtime_js.RealtimeClient(t.url, {
@@ -26164,7 +26200,11 @@ function createBell({ ticket, onRing, onState, log: log2, version: version2, ses
     ch.subscribe(async (status) => {
       if (my !== gen || stopped2) return;
       if (status === "SUBSCRIBED") {
-        backoff2 = 0;
+        clearTimeout(estavel);
+        estavel = setTimeout(() => {
+          if (my === gen) backoff2 = 0;
+        }, estavelMs);
+        estavel.unref?.();
         try {
           await ch.track({ v: version2, session });
         } catch {
@@ -26182,11 +26222,13 @@ function createBell({ ticket, onRing, onState, log: log2, version: version2, ses
     connect(true);
     clearInterval(renew);
     renew = setInterval(() => {
-      if (!stopped2) {
-        teardown();
-        setUp(false, "bilhete renovado");
-        connect(true);
-      }
+      if (stopped2) return;
+      clearTimeout(retry);
+      retry = null;
+      teardown();
+      setUp(false, "bilhete renovado");
+      currentAt = 0;
+      connect(true);
     }, ticketMs);
     renew.unref?.();
   }
@@ -26195,6 +26237,7 @@ function createBell({ ticket, onRing, onState, log: log2, version: version2, ses
     clearTimeout(retry);
     clearTimeout(junta);
     clearInterval(renew);
+    clearTimeout(estavel);
     teardown();
     up = false;
   }
@@ -26215,6 +26258,13 @@ function proximaEspera({ pollMs, dashboardOpen, vazioMs }) {
   }
   if (v >= 30 * 6e4) return prende(Math.max(base, 3e4));
   return base;
+}
+var GARANTIA_PADRAO_MS = 10 * 6e4;
+function garantiaMs(t, env = process.env) {
+  const e = Number(env?.IRON_OFFICE_GARANTIA_MS);
+  if (Number.isFinite(e) && e >= 200 && e <= GARANTIA_PADRAO_MS) return e;
+  const n = Number(t?.garantia_ms);
+  return Number.isFinite(n) && n >= 6e4 && n <= GARANTIA_PADRAO_MS ? n : GARANTIA_PADRAO_MS;
 }
 
 // src/server.mjs
@@ -26451,13 +26501,6 @@ var BELL_FALLBACK_MS = (() => {
   const n = Number(process.env.IRON_OFFICE_BELL_FALLBACK_MS);
   return Number.isFinite(n) && n >= 200 && n <= 3e4 ? n : 3e4;
 })();
-var GARANTIA_PADRAO_MS = 15 * 6e4;
-function garantiaMs(t) {
-  const e = Number(process.env.IRON_OFFICE_GARANTIA_MS);
-  if (Number.isFinite(e) && e >= 200 && e <= 36e5) return e;
-  const n = Number(t?.garantia_ms);
-  return Number.isFinite(n) && n >= 6e4 && n <= 36e5 ? n : GARANTIA_PADRAO_MS;
-}
 var REPULL_MS = (() => {
   const n = Number(process.env.IRON_OFFICE_REPULL_MS);
   return Number.isFinite(n) && n >= 200 && n <= 65e3 ? n : 65e3;
@@ -28328,8 +28371,20 @@ async function pullSerial() {
   return pullInFlight;
 }
 var bellBackoffUntil = 0;
+var bellPendenteTimer = null;
+function bellPendente(motivo) {
+  if (stopped || state.ritmo !== "campainha") return;
+  const ate = Math.max(bellBackoffUntil, state.authPausedUntil);
+  clearTimeout(bellPendenteTimer);
+  bellPendenteTimer = setTimeout(() => {
+    bellPendenteTimer = null;
+    bellPull(motivo);
+  }, Math.max(0, ate - Date.now()) + 50);
+  bellPendenteTimer.unref?.();
+}
 async function bellPull(motivo) {
-  if (stopped || Date.now() < state.authPausedUntil || Date.now() < bellBackoffUntil) return;
+  if (stopped) return;
+  if (Date.now() < state.authPausedUntil || Date.now() < bellBackoffUntil) return bellPendente(motivo);
   try {
     await pullSerial();
     backoff = 0;
@@ -28337,7 +28392,8 @@ async function bellPull(motivo) {
   } catch (e) {
     const wait = await pullErro(e);
     bellBackoffUntil = Date.now() + Math.min(wait, MAX_BACKOFF_MS);
-    log(`pull da campainha (${motivo}) falhou: ${e.message}`);
+    log(`pull da campainha (${motivo}) falhou: ${e.message}; tenta de novo em ${Math.round(Math.min(wait, MAX_BACKOFF_MS) / 1e3)} s`);
+    bellPendente(`${motivo}, de novo`);
   }
 }
 var bell = null;
@@ -28368,6 +28424,8 @@ function modoLaco(motivo) {
     bell.stop();
     bell = null;
   }
+  clearTimeout(bellPendenteTimer);
+  bellPendenteTimer = null;
   clearInterval(garantiaTimer);
   garantiaTimer = null;
   clearTimeout(fallbackTimer);
@@ -28645,7 +28703,7 @@ async function shutdown() {
   shuttingDown = true;
   stopped = true;
   stopLoop();
-  await byeOnce();
+  clearTimeout(bellPendenteTimer);
   if (bell) {
     try {
       bell.stop();
@@ -28653,6 +28711,7 @@ async function shutdown() {
     }
     bell = null;
   }
+  await byeOnce();
   releaseLock();
   process.exit(0);
 }

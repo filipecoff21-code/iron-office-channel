@@ -18,7 +18,7 @@ import { acquireLockFile } from "./lock.mjs";
 import { arsenalSnapshot } from "./arsenal.mjs";
 import { createMeta } from "./metaLogin.mjs";
 import { createBell } from "./bell.mjs";
-import { proximaEspera } from "./ritmo.mjs";
+import { proximaEspera, garantiaMs } from "./ritmo.mjs";
 import { fileURLToPath } from "node:url";
 import { redactKeys, feedOn, PORTEIRO_ID_RE, porteiroAskCheck, ENV_ID_RE, ENV_LIBERA_MS, envAskCheck } from "../hooks/shared.mjs";
 
@@ -42,14 +42,6 @@ const BELL_FALLBACK_MS = (() => {
   const n = Number(process.env.IRON_OFFICE_BELL_FALLBACK_MS);
   return Number.isFinite(n) && n >= 200 && n <= 30_000 ? n : 30_000;
 })();
-// pull de garantia na campainha: o site manda `garantia_ms` (15 min); preso entre 1 min e 1 h (o teste encurta pela env)
-const GARANTIA_PADRAO_MS = 15 * 60_000;
-function garantiaMs(t) {
-  const e = Number(process.env.IRON_OFFICE_GARANTIA_MS);
-  if (Number.isFinite(e) && e >= 200 && e <= 3_600_000) return e;
-  const n = Number(t?.garantia_ms);
-  return Number.isFinite(n) && n >= 60_000 && n <= 3_600_000 ? n : GARANTIA_PADRAO_MS;
-}
 // depois de um pull que entregou mensagem, outro pull 65 s depois (o banco devolve à fila o que não teve ack em 60 s)
 const REPULL_MS = (() => {
   const n = Number(process.env.IRON_OFFICE_REPULL_MS);
@@ -2156,10 +2148,20 @@ async function pullSerial() {
   return pullInFlight;
 }
 
-// pull pedido pela campainha (toque, conexão, garantia, reentrega): erro não derruba nada, a garantia cobre
+// pull pedido pela campainha (toque, conexão, garantia, reentrega). Erro não derruba nada e NÃO perde o toque: o pull
+// fica pendente e sai sozinho quando a espera acaba (B2 do gate: antes, o toque que falhava esperava a garantia).
 let bellBackoffUntil = 0;
+let bellPendenteTimer = null;
+function bellPendente(motivo) {
+  if (stopped || state.ritmo !== "campainha") return;
+  const ate = Math.max(bellBackoffUntil, state.authPausedUntil);
+  clearTimeout(bellPendenteTimer);
+  bellPendenteTimer = setTimeout(() => { bellPendenteTimer = null; bellPull(motivo); }, Math.max(0, ate - Date.now()) + 50);
+  bellPendenteTimer.unref?.();
+}
 async function bellPull(motivo) {
-  if (stopped || Date.now() < state.authPausedUntil || Date.now() < bellBackoffUntil) return;
+  if (stopped) return;
+  if (Date.now() < state.authPausedUntil || Date.now() < bellBackoffUntil) return bellPendente(motivo);
   try {
     await pullSerial();
     backoff = 0;
@@ -2167,7 +2169,8 @@ async function bellPull(motivo) {
   } catch (e) {
     const wait = await pullErro(e);
     bellBackoffUntil = Date.now() + Math.min(wait, MAX_BACKOFF_MS);
-    log(`pull da campainha (${motivo}) falhou: ${e.message}`);
+    log(`pull da campainha (${motivo}) falhou: ${e.message}; tenta de novo em ${Math.round(Math.min(wait, MAX_BACKOFF_MS) / 1000)} s`);
+    bellPendente(`${motivo}, de novo`);
   }
 }
 
@@ -2200,6 +2203,7 @@ function setPresenceEvery(ms) {
 
 function modoLaco(motivo) {
   if (bell) { bell.stop(); bell = null; }
+  clearTimeout(bellPendenteTimer); bellPendenteTimer = null;
   clearInterval(garantiaTimer); garantiaTimer = null;
   clearTimeout(fallbackTimer); fallbackTimer = null;
   clearTimeout(repullTimer);
@@ -2503,8 +2507,9 @@ async function shutdown() {
   shuttingDown = true;
   stopped = true;
   stopLoop();
+  clearTimeout(bellPendenteTimer);
+  if (bell) { try { bell.stop(); } catch {} bell = null; } // sai da presença antes do bye: o site não vê "online" depois da saída
   await byeOnce();
-  if (bell) { try { bell.stop(); } catch {} bell = null; }
   releaseLock();
   process.exit(0);
 }

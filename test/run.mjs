@@ -3737,7 +3737,11 @@ async function fakeRealtime() {
       if (!Array.isArray(m)) return;
       const [jr, ref, topic, ev, payload] = m;
       const reply = (response = {}) => ws.send(JSON.stringify([jr, ref, topic, "phx_reply", { status: "ok", response }]));
-      if (ev === "phx_join") { ws.topics.add(topic); st.joins.push({ topic, at: Date.now(), config: payload?.config }); return reply({ postgres_changes: [] }); }
+      if (ev === "phx_join") {
+        ws.topics.add(topic); st.joins.push({ topic, at: Date.now(), config: payload?.config }); reply({ postgres_changes: [] });
+        if (st.derrubaAposJoin) setTimeout(() => ws.terminate(), 50);
+        return;
+      }
       if (ev === "presence") { st.tracks.push({ topic, payload }); return reply(); }
       if (ev === "phx_leave") { ws.topics.delete(topic); return reply(); }
       reply();
@@ -3866,6 +3870,81 @@ const espera = async (cond, ms = 5000) => { const t0 = Date.now(); while (Date.n
     s.p.kill();
     f.srv.close();
   }
+}
+
+{
+  console.log("onda 88 · gate r1: bilhete com endereço ruim não derruba o plugin");
+  for (const url of ["ws://", "ws://exemplo.com/realtime/v1", "http://127.0.0.1:1/x", null]) {
+    const f = await fakeOffice((c) => {
+      if (c.path === "/api/chat/ticket") return { json: { mode: "bell", topic: TOPICO, url, anon_key: "anon" } };
+      if (c.path === "/api/chat/pull") return { json: { messages: [], dashboard_open: false, poll_ms: 2000 } };
+    });
+    const s = startServer(casa(), f.url, { IRON_OFFICE_CHANNEL: "1" });
+    s.handshake();
+    await sleep(5000);
+    const vivo = s.p.exitCode === null && s.p.signalCode === null;
+    call(s, 52, "status", {});
+    await sleep(300);
+    check(`88 r1 bilhete com url ${JSON.stringify(url)} → processo vivo, laço com pulls`, vivo && pulls(f).length >= 2 && /Ritmo: laço/.test(txt(s, 52)), `vivo=${vivo} pulls=${pulls(f).length} ${txt(s, 52).slice(0, 80)}`);
+    s.p.kill();
+    f.srv.close();
+  }
+}
+
+{
+  console.log("onda 88 · gate r1: toque com o pull falhando não perde a mensagem");
+  const rt = await fakeRealtime();
+  let falha = false;
+  let entregue = false;
+  const f = await fakeOffice((c) => {
+    if (c.path === "/api/chat/ticket") return { json: { mode: "bell", topic: TOPICO, url: rt.url, anon_key: "anon", garantia_ms: 600000 } };
+    if (c.path === "/api/chat/pull") {
+      if (falha) { falha = false; return { status: 502, json: {} }; }
+      if (rt.st.tracks.length > 0 && !entregue && c.at > (globalThis.__tocou88 ?? Infinity)) { entregue = true; return { json: { messages: [{ id: "m88b", conversation_id: "c1", content: "oi depois da falha", meta: {}, created_at: "2026-12-07T00:00:00Z" }], dashboard_open: false } }; }
+      return { json: { messages: [], dashboard_open: false } };
+    }
+  });
+  const s = startServer(casa(), f.url, { IRON_OFFICE_CHANNEL: "1" });
+  s.handshake();
+  await espera(() => rt.st.tracks.length > 0, 6000);
+  await sleep(600);
+  falha = true;
+  globalThis.__tocou88 = Date.now();
+  rt.ring(`realtime:${TOPICO}`);
+  const chegou = await espera(() => notifs(s.out).some((n) => n.msg.params.content.includes("oi depois da falha")), 8000);
+  check("88 r1 pull do toque dá 502 → tenta de novo sozinho e a mensagem chega (sem esperar a garantia)", chegou, s.stderr().split("\n").filter((l) => /campainha|pull/.test(l)).join(" | ").slice(0, 300));
+  s.p.kill();
+  f.srv.close();
+  rt.close();
+}
+
+{
+  console.log("onda 88 · gate r1: servidor que aceita e derruba não vira tempestade");
+  const rt = await fakeRealtime();
+  rt.st.derrubaAposJoin = true;
+  const f = await fakeOffice((c) => {
+    if (c.path === "/api/chat/ticket") return { json: { mode: "bell", topic: TOPICO, url: rt.url, anon_key: "anon" } };
+    if (c.path === "/api/chat/pull") return { json: { messages: [], dashboard_open: false, poll_ms: 15000 } };
+  });
+  const s = startServer(casa(), f.url, { IRON_OFFICE_CHANNEL: "1", IRON_OFFICE_BELL_HEARTBEAT_MS: "500" });
+  s.handshake();
+  await sleep(16000);
+  const bilhetes = f.calls.filter((c) => c.path === "/api/chat/ticket").length;
+  check("88 r1 aceita-e-derruba por 16 s: espera cresce (≤ 6 entradas), 1 bilhete só, pulls contados", rt.st.joins.length <= 6 && bilhetes === 1 && pulls(f).length <= 8, `entradas=${rt.st.joins.length} bilhetes=${bilhetes} pulls=${pulls(f).length}`);
+  check("88 r1 processo vivo depois da tempestade", s.p.exitCode === null);
+  s.p.kill();
+  f.srv.close();
+  rt.close();
+}
+
+{
+  console.log("onda 88 · gate r1: garantia");
+  const { garantiaMs } = await import("../src/ritmo.mjs");
+  check("88 r1 garantia: site manda 1 h → 10 min (antes da expiração de 15 min)", garantiaMs({ garantia_ms: 3_600_000 }, {}) === 600_000);
+  check("88 r1 garantia: site manda 2 min → 2 min; nulo, texto ou 10 s → 10 min", garantiaMs({ garantia_ms: 120_000 }, {}) === 120_000 && garantiaMs({ garantia_ms: null }, {}) === 600_000 && garantiaMs({ garantia_ms: "x" }, {}) === 600_000 && garantiaMs({ garantia_ms: 10_000 }, {}) === 600_000 && garantiaMs(null, {}) === 600_000);
+  check("88 r1 garantia: env do teste vale entre 200 ms e 10 min", garantiaMs({ garantia_ms: 120_000 }, { IRON_OFFICE_GARANTIA_MS: "1500" }) === 1500 && garantiaMs(null, { IRON_OFFICE_GARANTIA_MS: "99999999" }) === 600_000);
+  const { urlAceita } = await import("../src/bell.mjs");
+  check("88 r1 url: wss em qualquer host; ws só na própria máquina; resto não", urlAceita("wss://abc.supabase.co/realtime/v1") && urlAceita("ws://127.0.0.1:5/realtime/v1") && !urlAceita("ws://abc.supabase.co/realtime/v1") && !urlAceita("ws://") && !urlAceita("https://x") && !urlAceita(null) && !urlAceita("wss://"));
 }
 
 {

@@ -21,3 +21,13 @@ export function proximaEspera({ pollMs, dashboardOpen, vazioMs }) {
   if (v >= 30 * 60_000) return prende(Math.max(base, 30_000));
   return base;
 }
+
+// pull de garantia na campainha: o site manda `garantia_ms` (10 min). Preso entre 1 e 10 min: o banco expira mensagem
+// pendente em 15 min, e a garantia tem que passar antes disso (o teste encurta pela env, de 200 ms a 10 min)
+export const GARANTIA_PADRAO_MS = 10 * 60_000;
+export function garantiaMs(t, env = process.env) {
+  const e = Number(env?.IRON_OFFICE_GARANTIA_MS);
+  if (Number.isFinite(e) && e >= 200 && e <= GARANTIA_PADRAO_MS) return e;
+  const n = Number(t?.garantia_ms);
+  return Number.isFinite(n) && n >= 60_000 && n <= GARANTIA_PADRAO_MS ? n : GARANTIA_PADRAO_MS;
+}
