@@ -17,10 +17,12 @@ import { anexosDaMensagem, FOTO_MAX_BYTES, FOTO_TIMEOUT_MS, linhasFotos, recebid
 import { acquireLockFile } from "./lock.mjs";
 import { arsenalSnapshot } from "./arsenal.mjs";
 import { createMeta } from "./metaLogin.mjs";
+import { createBell } from "./bell.mjs";
+import { proximaEspera } from "./ritmo.mjs";
 import { fileURLToPath } from "node:url";
 import { redactKeys, feedOn, PORTEIRO_ID_RE, porteiroAskCheck, ENV_ID_RE, ENV_LIBERA_MS, envAskCheck } from "../hooks/shared.mjs";
 
-const VERSION = "0.41.1";
+const VERSION = "0.42.0";
 const PAGE_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const BASE = (process.env.IRON_OFFICE_URL || "https://ironoffice.app").replace(/\/+$/, "");
 const KEY_PATH = join(homedir(), ".claude", "iron-office-api-key");
@@ -33,6 +35,31 @@ const SLOW_MS = 15_000;
 const MAX_BACKOFF_MS = 60_000;
 const AUTH_PAUSE_MS = 5 * 60_000;
 const PRESENCE_MS = 30_000;
+// 0.42.0 (onda 88): na campainha o "online" vem da presença do Realtime; o batimento pela Vercel vira raro (metadados)
+const PRESENCE_BELL_MS = 15 * 60_000;
+// conexão da campainha fora por mais que isso → laço até religar (o teste encurta: 200 ms a 30 s)
+const BELL_FALLBACK_MS = (() => {
+  const n = Number(process.env.IRON_OFFICE_BELL_FALLBACK_MS);
+  return Number.isFinite(n) && n >= 200 && n <= 30_000 ? n : 30_000;
+})();
+// pull de garantia na campainha: o site manda `garantia_ms` (15 min); preso entre 1 min e 1 h (o teste encurta pela env)
+const GARANTIA_PADRAO_MS = 15 * 60_000;
+function garantiaMs(t) {
+  const e = Number(process.env.IRON_OFFICE_GARANTIA_MS);
+  if (Number.isFinite(e) && e >= 200 && e <= 3_600_000) return e;
+  const n = Number(t?.garantia_ms);
+  return Number.isFinite(n) && n >= 60_000 && n <= 3_600_000 ? n : GARANTIA_PADRAO_MS;
+}
+// depois de um pull que entregou mensagem, outro pull 65 s depois (o banco devolve à fila o que não teve ack em 60 s)
+const REPULL_MS = (() => {
+  const n = Number(process.env.IRON_OFFICE_REPULL_MS);
+  return Number.isFinite(n) && n >= 200 && n <= 65_000 ? n : 65_000;
+})();
+// no laço, pergunta de novo o bilhete a cada 30 min (a campainha ligada no site chega sem reabrir o Iron)
+const TICKET_POLL_MS = (() => {
+  const n = Number(process.env.IRON_OFFICE_TICKET_POLL_MS);
+  return Number.isFinite(n) && n >= 200 && n <= 30 * 60_000 ? n : 30 * 60_000;
+})();
 // 0.20.0: o teste encurta a espera entre as tentativas de reassumir (só número de 200 ms a 15 s; fora disso, 15 s)
 const RETAKE_MS = (() => {
   const n = Number(process.env.IRON_OFFICE_RETAKE_MS);
@@ -178,6 +205,11 @@ const state = {
   lastPullError: null,
   dashboardOpen: false,
   authPausedUntil: 0,
+  // 0.42.0 (onda 88): "campainha" (ouvindo) ou "laço" (perguntando); conexão da campainha: ligada/fora/—
+  ritmo: "laço",
+  bellConn: "—",
+  pollMs: null,
+  vazioDesde: Date.now(),
 };
 
 // 0.7.0 (onda 26a): a loja da última mensagem injetada. reply/deliver/shop_query usam quando o modelo não passa.
@@ -1088,6 +1120,7 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
         `Modo: ${MODE_LABEL[mode]}`,
         `Último pull: ${state.lastPullAt ?? "nenhum ainda"}${state.lastPullError ? ` (erro: ${state.lastPullError})` : ""}`,
         `Dashboard aberto: ${state.dashboardOpen ? "sim" : "não"}`,
+        `Ritmo: ${state.ritmo === "campainha" ? "campainha (o site avisa quando chega mensagem)" : "laço (pergunta ao site de tempos em tempos)"}${state.ritmo === "campainha" ? ` · conexão: ${state.bellConn}` : ""}`,
         `Pasta: ${process.cwd()}`,
       ].join("\n"),
     );
@@ -1978,7 +2011,10 @@ async function pullOnce() {
   const data = await api("/api/chat/pull");
   state.lastPullAt = new Date().toISOString();
   state.lastPullError = null;
+  const abriu = data?.dashboard_open === true && !state.dashboardOpen;
   state.dashboardOpen = data?.dashboard_open === true;
+  state.pollMs = Number.isFinite(data?.poll_ms) ? data.poll_ms : null;
+  if (abriu) state.vazioDesde = Date.now();
 
   const toAck = [];
   const messages = Array.isArray(data?.messages) ? data.messages : [];
@@ -2044,35 +2080,191 @@ async function pullOnce() {
       log(`confirmação falhou (o banco reentrega em 60 s): ${e.message}`);
     }
   }
+  if (messages.length > 0) state.vazioDesde = Date.now();
+  return messages.length;
 }
 
+// 0.42.0 (onda 88): o laço só roda quando a campainha não está ligada (site sem campainha, chave desligada, conexão
+// fora há mais de 30 s). `loopGen` para o laço em curso quando a campainha volta.
+let loopGen = 0;
+let loopRunning = false;
 async function pullLoop() {
-  while (!stopped) {
-    let wait;
-    try {
-      await pullOnce();
-      backoff = 0;
-      authWarned = false;
-      wait = state.dashboardOpen ? FAST_MS : SLOW_MS;
-    } catch (e) {
-      state.lastPullError = e.message;
-      if (e instanceof AuthError) {
-        if (!authWarned) {
-          authWarned = true;
-          await notify(
-            "Iron Office: a chave em ~/.claude/iron-office-api-key é inválida. Refaça o passo 2 (Ligar o Iron) do onboarding em https://ironoffice.app/onboarding e rode de novo `npx iron-edge office`.",
-            { chat_id: "system", message_id: `system-${Date.now()}`, user: "system", ts: new Date().toISOString() },
-          );
-        }
-        state.authPausedUntil = Date.now() + AUTH_PAUSE_MS;
-        wait = AUTH_PAUSE_MS;
-      } else {
-        backoff = Math.min(backoff ? backoff * 2 : FAST_MS, MAX_BACKOFF_MS);
-        wait = backoff;
+  const my = ++loopGen;
+  loopRunning = true;
+  try {
+    while (!stopped && my === loopGen) {
+      let wait;
+      try {
+        await pullSerial();
+        backoff = 0;
+        authWarned = false;
+        wait = proximaEspera({ pollMs: state.pollMs, dashboardOpen: state.dashboardOpen, vazioMs: Date.now() - state.vazioDesde });
+      } catch (e) {
+        wait = await pullErro(e);
       }
+      await new Promise((r) => setTimeout(r, wait));
     }
-    await new Promise((r) => setTimeout(r, wait));
+  } finally {
+    if (my === loopGen) loopRunning = false;
   }
+}
+function stopLoop() {
+  loopGen++;
+  loopRunning = false;
+}
+
+async function pullErro(e) {
+  state.lastPullError = e.message;
+  if (e instanceof AuthError) {
+    if (!authWarned) {
+      authWarned = true;
+      await notify(
+        "Iron Office: a chave em ~/.claude/iron-office-api-key é inválida. Refaça o passo 2 (Ligar o Iron) do onboarding em https://ironoffice.app/onboarding e rode de novo `npx iron-edge office`.",
+        { chat_id: "system", message_id: `system-${Date.now()}`, user: "system", ts: new Date().toISOString() },
+      );
+    }
+    state.authPausedUntil = Date.now() + AUTH_PAUSE_MS;
+    return AUTH_PAUSE_MS;
+  }
+  backoff = Math.min(backoff ? backoff * 2 : FAST_MS, MAX_BACKOFF_MS);
+  return backoff;
+}
+
+// um pull por vez: toque no meio de um pull vira UM pull logo depois (nunca dois em paralelo)
+let pullInFlight = null;
+let pullAgain = false;
+let repullTimer = null;
+async function pullSerial() {
+  if (pullInFlight) { pullAgain = true; return pullInFlight; }
+  pullInFlight = (async () => {
+    try {
+      let n;
+      do {
+        pullAgain = false;
+        n = await pullOnce();
+        if (n > 0 && state.ritmo === "campainha") {
+          clearTimeout(repullTimer);
+          repullTimer = setTimeout(() => bellPull("reentrega"), REPULL_MS);
+          repullTimer.unref?.();
+        }
+      } while (pullAgain && !stopped);
+      return n;
+    } finally {
+      pullInFlight = null;
+    }
+  })();
+  return pullInFlight;
+}
+
+// pull pedido pela campainha (toque, conexão, garantia, reentrega): erro não derruba nada, a garantia cobre
+let bellBackoffUntil = 0;
+async function bellPull(motivo) {
+  if (stopped || Date.now() < state.authPausedUntil || Date.now() < bellBackoffUntil) return;
+  try {
+    await pullSerial();
+    backoff = 0;
+    authWarned = false;
+  } catch (e) {
+    const wait = await pullErro(e);
+    bellBackoffUntil = Date.now() + Math.min(wait, MAX_BACKOFF_MS);
+    log(`pull da campainha (${motivo}) falhou: ${e.message}`);
+  }
+}
+
+let bell = null;
+let garantiaTimer = null;
+let fallbackTimer = null;
+let ticketPollTimer = null;
+let ultimoBilhete = null;
+
+async function pedeBilhete() {
+  try {
+    const t = await api("/api/chat/ticket", { method: "POST", body: { v: VERSION } });
+    ultimoBilhete = t;
+    return t;
+  } catch (e) {
+    if (e instanceof AuthError) throw e;
+    // 404 = site antigo (sem campainha); outro erro: segue no laço e tenta de novo depois
+    if (e.status !== 404) log(`bilhete da campainha falhou: ${String(e.message).slice(0, 80)}`);
+    return null;
+  }
+}
+
+function setPresenceEvery(ms) {
+  if (presenceTimer) clearInterval(presenceTimer);
+  presenceTimer = setInterval(() => {
+    if (Date.now() >= state.authPausedUntil) presenceOnce();
+  }, ms);
+  presenceTimer.unref();
+}
+
+function modoLaco(motivo) {
+  if (bell) { bell.stop(); bell = null; }
+  clearInterval(garantiaTimer); garantiaTimer = null;
+  clearTimeout(fallbackTimer); fallbackTimer = null;
+  clearTimeout(repullTimer);
+  if (state.ritmo !== "laço") log(`ritmo: laço (${motivo})`);
+  state.ritmo = "laço";
+  state.bellConn = "—";
+  setPresenceEvery(PRESENCE_MS);
+  if (!loopRunning) pullLoop();
+  clearInterval(ticketPollTimer);
+  ticketPollTimer = setInterval(async () => {
+    if (stopped || state.ritmo !== "laço" || Date.now() < state.authPausedUntil) return;
+    const t = await pedeBilhete().catch(() => null);
+    if (t?.mode === "bell") modoCampainha();
+  }, TICKET_POLL_MS);
+  ticketPollTimer.unref();
+}
+
+function modoCampainha() {
+  if (stopped || bell) return;
+  clearInterval(ticketPollTimer); ticketPollTimer = null;
+  state.ritmo = "campainha";
+  state.bellConn = "ligando";
+  log("ritmo: campainha (o site avisa quando chega mensagem)");
+  // enquanto não conecta, o laço segue (nada fica sem entrega)
+  if (!loopRunning) pullLoop();
+  let primeiro = true;
+  bell = createBell({
+    ticket: async () => (primeiro ? (primeiro = false, ultimoBilhete) : pedeBilhete()),
+    onRing: () => bellPull("toque"),
+    onState: (st) => {
+      if (stopped) return;
+      if (st === "off") { bell = null; modoLaco("campainha desligada no site"); return; }
+      if (st === "up") {
+        state.bellConn = "ligada";
+        clearTimeout(fallbackTimer); fallbackTimer = null;
+        stopLoop();
+        bellPull("conectou");
+        return;
+      }
+      state.bellConn = "fora";
+      if (!fallbackTimer && !loopRunning) {
+        fallbackTimer = setTimeout(() => {
+          fallbackTimer = null;
+          if (!stopped && bell && !bell.isUp() && !loopRunning) { log("campainha fora há mais de 30 s: laço até religar"); pullLoop(); }
+        }, BELL_FALLBACK_MS);
+        fallbackTimer.unref();
+      }
+    },
+    log,
+    version: VERSION,
+    session: SESSION_ID,
+  });
+  setPresenceEvery(PRESENCE_BELL_MS);
+  clearInterval(garantiaTimer);
+  garantiaTimer = setInterval(() => { if (bell?.isUp()) bellPull("garantia"); }, garantiaMs(ultimoBilhete));
+  garantiaTimer.unref();
+  bell.start();
+}
+
+async function iniciaRitmo() {
+  let t = null;
+  try { t = await pedeBilhete(); } catch { t = null; }
+  if (stopped) return;
+  if (t?.mode === "bell") modoCampainha();
+  else modoLaco(t ? "campainha desligada no site" : "site sem campainha");
 }
 
 const SESSION_ID = process.env.CLAUDE_SESSION_ID ?? String(process.pid);
@@ -2211,11 +2403,9 @@ function becomeActive() {
   presenceOnce();
   arsenalOnce();
   setInterval(arsenalOnce, ARSENAL_MS).unref();
-  presenceTimer = setInterval(() => {
-    if (Date.now() >= state.authPausedUntil) presenceOnce();
-  }, PRESENCE_MS);
-  presenceTimer.unref();
-  pullLoop();
+  setPresenceEvery(PRESENCE_MS);
+  // 0.42.0 (onda 88): bilhete → campainha (ouve) ou laço (pergunta)
+  iniciaRitmo();
 }
 
 // Só começa depois do handshake (initialize) E da detecção: notificação antes do initialize
@@ -2312,7 +2502,9 @@ async function shutdown() {
   if (shuttingDown) return;
   shuttingDown = true;
   stopped = true;
+  stopLoop();
   await byeOnce();
+  if (bell) { try { bell.stop(); } catch {} bell = null; }
   releaseLock();
   process.exit(0);
 }

@@ -5,7 +5,21 @@ var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
-var __commonJS = (cb, mod) => function __require() {
+var __require = /* @__PURE__ */ ((x) => typeof require !== "undefined" ? require : typeof Proxy !== "undefined" ? new Proxy(x, {
+  get: (a, b) => (typeof require !== "undefined" ? require : a)[b]
+}) : x)(function(x) {
+  if (typeof require !== "undefined") return require.apply(this, arguments);
+  throw Error('Dynamic require of "' + x + '" is not supported');
+});
+var __esm = (fn, res, err) => function __init() {
+  if (err) throw err[0];
+  try {
+    return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+  } catch (e) {
+    throw err = [e], e;
+  }
+};
+var __commonJS = (cb, mod) => function __require2() {
   try {
     return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
   } catch (e) {
@@ -32,6 +46,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
   mod
 ));
+var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
 // node_modules/ajv/dist/compile/codegen/code.js
 var require_code = __commonJS({
@@ -1077,12 +1092,12 @@ var require_util = __commonJS({
     }
     exports.alwaysValidSchema = alwaysValidSchema;
     function checkUnknownRules(it, schema = it.schema) {
-      const { opts, self } = it;
+      const { opts, self: self2 } = it;
       if (!opts.strictSchema)
         return;
       if (typeof schema === "boolean")
         return;
-      const rules = self.RULES.keywords;
+      const rules = self2.RULES.keywords;
       for (const key in schema) {
         if (!rules[key])
           checkStrictMode(it, `unknown keyword: "${key}"`);
@@ -1468,8 +1483,8 @@ var require_applicability = __commonJS({
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.shouldUseRule = exports.shouldUseGroup = exports.schemaHasRulesForType = void 0;
-    function schemaHasRulesForType({ schema, self }, type) {
-      const group = self.RULES.types[type];
+    function schemaHasRulesForType({ schema, self: self2 }, type) {
+      const group = self2.RULES.types[type];
       return group && group !== true && shouldUseGroup(schema, group);
     }
     exports.schemaHasRulesForType = schemaHasRulesForType;
@@ -1934,7 +1949,7 @@ var require_keyword = __commonJS({
       return !schemaType.length || schemaType.some((st) => st === "array" ? Array.isArray(schema) : st === "object" ? schema && typeof schema == "object" && !Array.isArray(schema) : typeof schema == st || allowUndefined && typeof schema == "undefined");
     }
     exports.validSchemaType = validSchemaType;
-    function validateKeywordUsage({ schema, opts, self, errSchemaPath }, def, keyword) {
+    function validateKeywordUsage({ schema, opts, self: self2, errSchemaPath }, def, keyword) {
       if (Array.isArray(def.keyword) ? !def.keyword.includes(keyword) : def.keyword !== keyword) {
         throw new Error("ajv implementation error");
       }
@@ -1945,9 +1960,9 @@ var require_keyword = __commonJS({
       if (def.validateSchema) {
         const valid = def.validateSchema(schema[keyword]);
         if (!valid) {
-          const msg = `keyword "${keyword}" value is invalid at path "${errSchemaPath}": ` + self.errorsText(def.validateSchema.errors);
+          const msg = `keyword "${keyword}" value is invalid at path "${errSchemaPath}": ` + self2.errorsText(def.validateSchema.errors);
           if (opts.validateSchema === "log")
-            self.logger.error(msg);
+            self2.logger.error(msg);
           else
             throw new Error(msg);
         }
@@ -2414,11 +2429,11 @@ var require_validate = __commonJS({
       }
       (0, boolSchema_1.boolOrEmptySchema)(it, valid);
     }
-    function schemaCxtHasRules({ schema, self }) {
+    function schemaCxtHasRules({ schema, self: self2 }) {
       if (typeof schema == "boolean")
         return !schema;
       for (const key in schema)
-        if (self.RULES.all[key])
+        if (self2.RULES.all[key])
           return true;
       return false;
     }
@@ -2447,9 +2462,9 @@ var require_validate = __commonJS({
       schemaKeywords(it, types, !checkedTypes, errsCount);
     }
     function checkRefsAndKeywords(it) {
-      const { schema, errSchemaPath, opts, self } = it;
-      if (schema.$ref && opts.ignoreKeywordsWithRef && (0, util_1.schemaHasRulesButRef)(schema, self.RULES)) {
-        self.logger.warn(`$ref: keywords ignored in schema at path "${errSchemaPath}"`);
+      const { schema, errSchemaPath, opts, self: self2 } = it;
+      if (schema.$ref && opts.ignoreKeywordsWithRef && (0, util_1.schemaHasRulesButRef)(schema, self2.RULES)) {
+        self2.logger.warn(`$ref: keywords ignored in schema at path "${errSchemaPath}"`);
       }
     }
     function checkNoDefault(it) {
@@ -2495,8 +2510,8 @@ var require_validate = __commonJS({
         gen.assign((0, codegen_1._)`${evaluated}.items`, items);
     }
     function schemaKeywords(it, types, typeErrors, errsCount) {
-      const { gen, schema, data, allErrors, opts, self } = it;
-      const { RULES } = self;
+      const { gen, schema, data, allErrors, opts, self: self2 } = it;
+      const { RULES } = self2;
       if (schema.$ref && (opts.ignoreKeywordsWithRef || !(0, util_1.schemaHasRulesButRef)(schema, RULES))) {
         gen.block(() => keywordCode(it, "$ref", RULES.all.$ref.definition));
         return;
@@ -4876,11 +4891,11 @@ var require_ref = __commonJS({
       schemaType: "string",
       code(cxt) {
         const { gen, schema: $ref, it } = cxt;
-        const { baseId, schemaEnv: env, validateName, opts, self } = it;
+        const { baseId, schemaEnv: env, validateName, opts, self: self2 } = it;
         const { root } = env;
         if (($ref === "#" || $ref === "#/") && baseId === root.baseId)
           return callRootRef();
-        const schOrEnv = compile_1.resolveRef.call(self, root, baseId, $ref);
+        const schOrEnv = compile_1.resolveRef.call(self2, root, baseId, $ref);
         if (schOrEnv === void 0)
           throw new ref_error_1.default(it.opts.uriResolver, baseId, $ref);
         if (schOrEnv instanceof compile_1.SchemaEnv)
@@ -6408,7 +6423,7 @@ var require_format = __commonJS({
       error: error2,
       code(cxt, ruleType) {
         const { gen, data, $data, schema, schemaCode, it } = cxt;
-        const { opts, errSchemaPath, schemaEnv, self } = it;
+        const { opts, errSchemaPath, schemaEnv, self: self2 } = it;
         if (!opts.validateFormats)
           return;
         if ($data)
@@ -6417,7 +6432,7 @@ var require_format = __commonJS({
           validateFormat();
         function validate$DataFormat() {
           const fmts = gen.scopeValue("formats", {
-            ref: self.formats,
+            ref: self2.formats,
             code: opts.code.formats
           });
           const fDef = gen.const("fDef", (0, codegen_1._)`${fmts}[${schemaCode}]`);
@@ -6437,7 +6452,7 @@ var require_format = __commonJS({
           }
         }
         function validateFormat() {
-          const formatDef = self.formats[schema];
+          const formatDef = self2.formats[schema];
           if (!formatDef) {
             unknownFormat();
             return;
@@ -6449,7 +6464,7 @@ var require_format = __commonJS({
             cxt.pass(validCondition());
           function unknownFormat() {
             if (opts.strictSchema === false) {
-              self.logger.warn(unknownMsg());
+              self2.logger.warn(unknownMsg());
               return;
             }
             throw new Error(unknownMsg());
@@ -7112,17 +7127,17 @@ var require_limit = __commonJS({
       error: error2,
       code(cxt) {
         const { gen, data, schemaCode, keyword, it } = cxt;
-        const { opts, self } = it;
+        const { opts, self: self2 } = it;
         if (!opts.validateFormats)
           return;
-        const fCxt = new ajv_1.KeywordCxt(it, self.RULES.all.format.definition, "format");
+        const fCxt = new ajv_1.KeywordCxt(it, self2.RULES.all.format.definition, "format");
         if (fCxt.$data)
           validate$DataFormat();
         else
           validateFormat();
         function validate$DataFormat() {
           const fmts = gen.scopeValue("formats", {
-            ref: self.formats,
+            ref: self2.formats,
             code: opts.code.formats
           });
           const fmt = gen.const("fmt", (0, codegen_1._)`${fmts}[${fCxt.schemaCode}]`);
@@ -7130,7 +7145,7 @@ var require_limit = __commonJS({
         }
         function validateFormat() {
           const format = fCxt.schema;
-          const fmtDef = self.formats[format];
+          const fmtDef = self2.formats[format];
           if (!fmtDef || fmtDef === true)
             return;
           if (typeof fmtDef != "object" || fmtDef instanceof RegExp || typeof fmtDef.compare != "function") {
@@ -7196,6 +7211,8659 @@ var require_dist = __commonJS({
     module.exports = exports = formatsPlugin;
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.default = formatsPlugin;
+  }
+});
+
+// node_modules/tslib/tslib.es6.mjs
+var tslib_es6_exports = {};
+__export(tslib_es6_exports, {
+  __addDisposableResource: () => __addDisposableResource,
+  __assign: () => __assign,
+  __asyncDelegator: () => __asyncDelegator,
+  __asyncGenerator: () => __asyncGenerator,
+  __asyncValues: () => __asyncValues,
+  __await: () => __await,
+  __awaiter: () => __awaiter,
+  __classPrivateFieldGet: () => __classPrivateFieldGet,
+  __classPrivateFieldIn: () => __classPrivateFieldIn,
+  __classPrivateFieldSet: () => __classPrivateFieldSet,
+  __createBinding: () => __createBinding,
+  __decorate: () => __decorate,
+  __disposeResources: () => __disposeResources,
+  __esDecorate: () => __esDecorate,
+  __exportStar: () => __exportStar,
+  __extends: () => __extends,
+  __generator: () => __generator,
+  __importDefault: () => __importDefault,
+  __importStar: () => __importStar,
+  __makeTemplateObject: () => __makeTemplateObject,
+  __metadata: () => __metadata,
+  __param: () => __param,
+  __propKey: () => __propKey,
+  __read: () => __read,
+  __rest: () => __rest,
+  __rewriteRelativeImportExtension: () => __rewriteRelativeImportExtension,
+  __runInitializers: () => __runInitializers,
+  __setFunctionName: () => __setFunctionName,
+  __spread: () => __spread,
+  __spreadArray: () => __spreadArray,
+  __spreadArrays: () => __spreadArrays,
+  __values: () => __values,
+  default: () => tslib_es6_default
+});
+function __extends(d, b) {
+  if (typeof b !== "function" && b !== null)
+    throw new TypeError("Class extends value " + String(b) + " is not a constructor or null");
+  extendStatics(d, b);
+  function __() {
+    this.constructor = d;
+  }
+  d.prototype = b === null ? Object.create(b) : (__.prototype = b.prototype, new __());
+}
+function __rest(s, e) {
+  var t = {};
+  for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p) && e.indexOf(p) < 0)
+    t[p] = s[p];
+  if (s != null && typeof Object.getOwnPropertySymbols === "function")
+    for (var i = 0, p = Object.getOwnPropertySymbols(s); i < p.length; i++) {
+      if (e.indexOf(p[i]) < 0 && Object.prototype.propertyIsEnumerable.call(s, p[i]))
+        t[p[i]] = s[p[i]];
+    }
+  return t;
+}
+function __decorate(decorators, target, key, desc) {
+  var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+  if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+  else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+  return c > 3 && r && Object.defineProperty(target, key, r), r;
+}
+function __param(paramIndex, decorator) {
+  return function(target, key) {
+    decorator(target, key, paramIndex);
+  };
+}
+function __esDecorate(ctor, descriptorIn, decorators, contextIn, initializers, extraInitializers) {
+  function accept(f) {
+    if (f !== void 0 && typeof f !== "function") throw new TypeError("Function expected");
+    return f;
+  }
+  var kind = contextIn.kind, key = kind === "getter" ? "get" : kind === "setter" ? "set" : "value";
+  var target = !descriptorIn && ctor ? contextIn["static"] ? ctor : ctor.prototype : null;
+  var descriptor = descriptorIn || (target ? Object.getOwnPropertyDescriptor(target, contextIn.name) : {});
+  var _, done = false;
+  for (var i = decorators.length - 1; i >= 0; i--) {
+    var context = {};
+    for (var p in contextIn) context[p] = p === "access" ? {} : contextIn[p];
+    for (var p in contextIn.access) context.access[p] = contextIn.access[p];
+    context.addInitializer = function(f) {
+      if (done) throw new TypeError("Cannot add initializers after decoration has completed");
+      extraInitializers.push(accept(f || null));
+    };
+    var result = (0, decorators[i])(kind === "accessor" ? { get: descriptor.get, set: descriptor.set } : descriptor[key], context);
+    if (kind === "accessor") {
+      if (result === void 0) continue;
+      if (result === null || typeof result !== "object") throw new TypeError("Object expected");
+      if (_ = accept(result.get)) descriptor.get = _;
+      if (_ = accept(result.set)) descriptor.set = _;
+      if (_ = accept(result.init)) initializers.unshift(_);
+    } else if (_ = accept(result)) {
+      if (kind === "field") initializers.unshift(_);
+      else descriptor[key] = _;
+    }
+  }
+  if (target) Object.defineProperty(target, contextIn.name, descriptor);
+  done = true;
+}
+function __runInitializers(thisArg, initializers, value) {
+  var useValue = arguments.length > 2;
+  for (var i = 0; i < initializers.length; i++) {
+    value = useValue ? initializers[i].call(thisArg, value) : initializers[i].call(thisArg);
+  }
+  return useValue ? value : void 0;
+}
+function __propKey(x) {
+  return typeof x === "symbol" ? x : "".concat(x);
+}
+function __setFunctionName(f, name, prefix) {
+  if (typeof name === "symbol") name = name.description ? "[".concat(name.description, "]") : "";
+  return Object.defineProperty(f, "name", { configurable: true, value: prefix ? "".concat(prefix, " ", name) : name });
+}
+function __metadata(metadataKey, metadataValue) {
+  if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(metadataKey, metadataValue);
+}
+function __awaiter(thisArg, _arguments, P, generator) {
+  function adopt(value) {
+    return value instanceof P ? value : new P(function(resolve3) {
+      resolve3(value);
+    });
+  }
+  return new (P || (P = Promise))(function(resolve3, reject) {
+    function fulfilled(value) {
+      try {
+        step(generator.next(value));
+      } catch (e) {
+        reject(e);
+      }
+    }
+    function rejected(value) {
+      try {
+        step(generator["throw"](value));
+      } catch (e) {
+        reject(e);
+      }
+    }
+    function step(result) {
+      result.done ? resolve3(result.value) : adopt(result.value).then(fulfilled, rejected);
+    }
+    step((generator = generator.apply(thisArg, _arguments || [])).next());
+  });
+}
+function __generator(thisArg, body) {
+  var _ = { label: 0, sent: function() {
+    if (t[0] & 1) throw t[1];
+    return t[1];
+  }, trys: [], ops: [] }, f, y, t, g = Object.create((typeof Iterator === "function" ? Iterator : Object).prototype);
+  return g.next = verb(0), g["throw"] = verb(1), g["return"] = verb(2), typeof Symbol === "function" && (g[Symbol.iterator] = function() {
+    return this;
+  }), g;
+  function verb(n) {
+    return function(v) {
+      return step([n, v]);
+    };
+  }
+  function step(op) {
+    if (f) throw new TypeError("Generator is already executing.");
+    while (g && (g = 0, op[0] && (_ = 0)), _) try {
+      if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
+      if (y = 0, t) op = [op[0] & 2, t.value];
+      switch (op[0]) {
+        case 0:
+        case 1:
+          t = op;
+          break;
+        case 4:
+          _.label++;
+          return { value: op[1], done: false };
+        case 5:
+          _.label++;
+          y = op[1];
+          op = [0];
+          continue;
+        case 7:
+          op = _.ops.pop();
+          _.trys.pop();
+          continue;
+        default:
+          if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) {
+            _ = 0;
+            continue;
+          }
+          if (op[0] === 3 && (!t || op[1] > t[0] && op[1] < t[3])) {
+            _.label = op[1];
+            break;
+          }
+          if (op[0] === 6 && _.label < t[1]) {
+            _.label = t[1];
+            t = op;
+            break;
+          }
+          if (t && _.label < t[2]) {
+            _.label = t[2];
+            _.ops.push(op);
+            break;
+          }
+          if (t[2]) _.ops.pop();
+          _.trys.pop();
+          continue;
+      }
+      op = body.call(thisArg, _);
+    } catch (e) {
+      op = [6, e];
+      y = 0;
+    } finally {
+      f = t = 0;
+    }
+    if (op[0] & 5) throw op[1];
+    return { value: op[0] ? op[1] : void 0, done: true };
+  }
+}
+function __exportStar(m, o) {
+  for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(o, p)) __createBinding(o, m, p);
+}
+function __values(o) {
+  var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
+  if (m) return m.call(o);
+  if (o && typeof o.length === "number") return {
+    next: function() {
+      if (o && i >= o.length) o = void 0;
+      return { value: o && o[i++], done: !o };
+    }
+  };
+  throw new TypeError(s ? "Object is not iterable." : "Symbol.iterator is not defined.");
+}
+function __read(o, n) {
+  var m = typeof Symbol === "function" && o[Symbol.iterator];
+  if (!m) return o;
+  var i = m.call(o), r, ar = [], e;
+  try {
+    while ((n === void 0 || n-- > 0) && !(r = i.next()).done) ar.push(r.value);
+  } catch (error2) {
+    e = { error: error2 };
+  } finally {
+    try {
+      if (r && !r.done && (m = i["return"])) m.call(i);
+    } finally {
+      if (e) throw e.error;
+    }
+  }
+  return ar;
+}
+function __spread() {
+  for (var ar = [], i = 0; i < arguments.length; i++)
+    ar = ar.concat(__read(arguments[i]));
+  return ar;
+}
+function __spreadArrays() {
+  for (var s = 0, i = 0, il = arguments.length; i < il; i++) s += arguments[i].length;
+  for (var r = Array(s), k = 0, i = 0; i < il; i++)
+    for (var a = arguments[i], j = 0, jl = a.length; j < jl; j++, k++)
+      r[k] = a[j];
+  return r;
+}
+function __spreadArray(to, from, pack) {
+  if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
+    if (ar || !(i in from)) {
+      if (!ar) ar = Array.prototype.slice.call(from, 0, i);
+      ar[i] = from[i];
+    }
+  }
+  return to.concat(ar || Array.prototype.slice.call(from));
+}
+function __await(v) {
+  return this instanceof __await ? (this.v = v, this) : new __await(v);
+}
+function __asyncGenerator(thisArg, _arguments, generator) {
+  if (!Symbol.asyncIterator) throw new TypeError("Symbol.asyncIterator is not defined.");
+  var g = generator.apply(thisArg, _arguments || []), i, q = [];
+  return i = Object.create((typeof AsyncIterator === "function" ? AsyncIterator : Object).prototype), verb("next"), verb("throw"), verb("return", awaitReturn), i[Symbol.asyncIterator] = function() {
+    return this;
+  }, i;
+  function awaitReturn(f) {
+    return function(v) {
+      return Promise.resolve(v).then(f, reject);
+    };
+  }
+  function verb(n, f) {
+    if (g[n]) {
+      i[n] = function(v) {
+        return new Promise(function(a, b) {
+          q.push([n, v, a, b]) > 1 || resume(n, v);
+        });
+      };
+      if (f) i[n] = f(i[n]);
+    }
+  }
+  function resume(n, v) {
+    try {
+      step(g[n](v));
+    } catch (e) {
+      settle2(q[0][3], e);
+    }
+  }
+  function step(r) {
+    r.value instanceof __await ? Promise.resolve(r.value.v).then(fulfill, reject) : settle2(q[0][2], r);
+  }
+  function fulfill(value) {
+    resume("next", value);
+  }
+  function reject(value) {
+    resume("throw", value);
+  }
+  function settle2(f, v) {
+    if (f(v), q.shift(), q.length) resume(q[0][0], q[0][1]);
+  }
+}
+function __asyncDelegator(o) {
+  var i, p;
+  return i = {}, verb("next"), verb("throw", function(e) {
+    throw e;
+  }), verb("return"), i[Symbol.iterator] = function() {
+    return this;
+  }, i;
+  function verb(n, f) {
+    i[n] = o[n] ? function(v) {
+      return (p = !p) ? { value: __await(o[n](v)), done: false } : f ? f(v) : v;
+    } : f;
+  }
+}
+function __asyncValues(o) {
+  if (!Symbol.asyncIterator) throw new TypeError("Symbol.asyncIterator is not defined.");
+  var m = o[Symbol.asyncIterator], i;
+  return m ? m.call(o) : (o = typeof __values === "function" ? __values(o) : o[Symbol.iterator](), i = {}, verb("next"), verb("throw"), verb("return"), i[Symbol.asyncIterator] = function() {
+    return this;
+  }, i);
+  function verb(n) {
+    i[n] = o[n] && function(v) {
+      return new Promise(function(resolve3, reject) {
+        v = o[n](v), settle2(resolve3, reject, v.done, v.value);
+      });
+    };
+  }
+  function settle2(resolve3, reject, d, v) {
+    Promise.resolve(v).then(function(v2) {
+      resolve3({ value: v2, done: d });
+    }, reject);
+  }
+}
+function __makeTemplateObject(cooked, raw) {
+  if (Object.defineProperty) {
+    Object.defineProperty(cooked, "raw", { value: raw });
+  } else {
+    cooked.raw = raw;
+  }
+  return cooked;
+}
+function __importStar(mod) {
+  if (mod && mod.__esModule) return mod;
+  var result = {};
+  if (mod != null) {
+    for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+  }
+  __setModuleDefault(result, mod);
+  return result;
+}
+function __importDefault(mod) {
+  return mod && mod.__esModule ? mod : { default: mod };
+}
+function __classPrivateFieldGet(receiver, state2, kind, f) {
+  if (kind === "a" && !f) throw new TypeError("Private accessor was defined without a getter");
+  if (typeof state2 === "function" ? receiver !== state2 || !f : !state2.has(receiver)) throw new TypeError("Cannot read private member from an object whose class did not declare it");
+  return kind === "m" ? f : kind === "a" ? f.call(receiver) : f ? f.value : state2.get(receiver);
+}
+function __classPrivateFieldSet(receiver, state2, value, kind, f) {
+  if (kind === "m") throw new TypeError("Private method is not writable");
+  if (kind === "a" && !f) throw new TypeError("Private accessor was defined without a setter");
+  if (typeof state2 === "function" ? receiver !== state2 || !f : !state2.has(receiver)) throw new TypeError("Cannot write private member to an object whose class did not declare it");
+  return kind === "a" ? f.call(receiver, value) : f ? f.value = value : state2.set(receiver, value), value;
+}
+function __classPrivateFieldIn(state2, receiver) {
+  if (receiver === null || typeof receiver !== "object" && typeof receiver !== "function") throw new TypeError("Cannot use 'in' operator on non-object");
+  return typeof state2 === "function" ? receiver === state2 : state2.has(receiver);
+}
+function __addDisposableResource(env, value, async) {
+  if (value !== null && value !== void 0) {
+    if (typeof value !== "object" && typeof value !== "function") throw new TypeError("Object expected.");
+    var dispose, inner;
+    if (async) {
+      if (!Symbol.asyncDispose) throw new TypeError("Symbol.asyncDispose is not defined.");
+      dispose = value[Symbol.asyncDispose];
+    }
+    if (dispose === void 0) {
+      if (!Symbol.dispose) throw new TypeError("Symbol.dispose is not defined.");
+      dispose = value[Symbol.dispose];
+      if (async) inner = dispose;
+    }
+    if (typeof dispose !== "function") throw new TypeError("Object not disposable.");
+    if (inner) dispose = function() {
+      try {
+        inner.call(this);
+      } catch (e) {
+        return Promise.reject(e);
+      }
+    };
+    env.stack.push({ value, dispose, async });
+  } else if (async) {
+    env.stack.push({ async: true });
+  }
+  return value;
+}
+function __disposeResources(env) {
+  function fail(e) {
+    env.error = env.hasError ? new _SuppressedError(e, env.error, "An error was suppressed during disposal.") : e;
+    env.hasError = true;
+  }
+  var r, s = 0;
+  function next() {
+    while (r = env.stack.pop()) {
+      try {
+        if (!r.async && s === 1) return s = 0, env.stack.push(r), Promise.resolve().then(next);
+        if (r.dispose) {
+          var result = r.dispose.call(r.value);
+          if (r.async) return s |= 2, Promise.resolve(result).then(next, function(e) {
+            fail(e);
+            return next();
+          });
+        } else s |= 1;
+      } catch (e) {
+        fail(e);
+      }
+    }
+    if (s === 1) return env.hasError ? Promise.reject(env.error) : Promise.resolve();
+    if (env.hasError) throw env.error;
+  }
+  return next();
+}
+function __rewriteRelativeImportExtension(path, preserveJsx) {
+  if (typeof path === "string" && /^\.\.?\//.test(path)) {
+    return path.replace(/\.(tsx)$|((?:\.d)?)((?:\.[^./]+?)?)\.([cm]?)ts$/i, function(m, tsx, d, ext, cm) {
+      return tsx ? preserveJsx ? ".jsx" : ".js" : d && (!ext || !cm) ? m : d + ext + "." + cm.toLowerCase() + "js";
+    });
+  }
+  return path;
+}
+var extendStatics, __assign, __createBinding, __setModuleDefault, ownKeys, _SuppressedError, tslib_es6_default;
+var init_tslib_es6 = __esm({
+  "node_modules/tslib/tslib.es6.mjs"() {
+    extendStatics = function(d, b) {
+      extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d2, b2) {
+        d2.__proto__ = b2;
+      } || function(d2, b2) {
+        for (var p in b2) if (Object.prototype.hasOwnProperty.call(b2, p)) d2[p] = b2[p];
+      };
+      return extendStatics(d, b);
+    };
+    __assign = function() {
+      __assign = Object.assign || function __assign2(t) {
+        for (var s, i = 1, n = arguments.length; i < n; i++) {
+          s = arguments[i];
+          for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p)) t[p] = s[p];
+        }
+        return t;
+      };
+      return __assign.apply(this, arguments);
+    };
+    __createBinding = Object.create ? (function(o, m, k, k2) {
+      if (k2 === void 0) k2 = k;
+      var desc = Object.getOwnPropertyDescriptor(m, k);
+      if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+        desc = { enumerable: true, get: function() {
+          return m[k];
+        } };
+      }
+      Object.defineProperty(o, k2, desc);
+    }) : (function(o, m, k, k2) {
+      if (k2 === void 0) k2 = k;
+      o[k2] = m[k];
+    });
+    __setModuleDefault = Object.create ? (function(o, v) {
+      Object.defineProperty(o, "default", { enumerable: true, value: v });
+    }) : function(o, v) {
+      o["default"] = v;
+    };
+    ownKeys = function(o) {
+      ownKeys = Object.getOwnPropertyNames || function(o2) {
+        var ar = [];
+        for (var k in o2) if (Object.prototype.hasOwnProperty.call(o2, k)) ar[ar.length] = k;
+        return ar;
+      };
+      return ownKeys(o);
+    };
+    _SuppressedError = typeof SuppressedError === "function" ? SuppressedError : function(error2, suppressed, message) {
+      var e = new Error(message);
+      return e.name = "SuppressedError", e.error = error2, e.suppressed = suppressed, e;
+    };
+    tslib_es6_default = {
+      __extends,
+      __assign,
+      __rest,
+      __decorate,
+      __param,
+      __esDecorate,
+      __runInitializers,
+      __propKey,
+      __setFunctionName,
+      __metadata,
+      __awaiter,
+      __generator,
+      __createBinding,
+      __exportStar,
+      __values,
+      __read,
+      __spread,
+      __spreadArrays,
+      __spreadArray,
+      __await,
+      __asyncGenerator,
+      __asyncDelegator,
+      __asyncValues,
+      __makeTemplateObject,
+      __importStar,
+      __importDefault,
+      __classPrivateFieldGet,
+      __classPrivateFieldSet,
+      __classPrivateFieldIn,
+      __addDisposableResource,
+      __disposeResources,
+      __rewriteRelativeImportExtension
+    };
+  }
+});
+
+// node_modules/@supabase/realtime-js/dist/main/lib/websocket-factory.js
+var require_websocket_factory = __commonJS({
+  "node_modules/@supabase/realtime-js/dist/main/lib/websocket-factory.js"(exports) {
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    exports.WebSocketFactory = void 0;
+    var WebSocketFactory = class {
+      /**
+       * Static-only utility – prevent instantiation.
+       */
+      constructor() {
+      }
+      static detectEnvironment() {
+        var _a3;
+        if (typeof WebSocket !== "undefined") {
+          return { type: "native", wsConstructor: WebSocket };
+        }
+        const gt = globalThis;
+        if (typeof globalThis !== "undefined" && typeof gt.WebSocket !== "undefined") {
+          return { type: "native", wsConstructor: gt.WebSocket };
+        }
+        const gl = typeof global !== "undefined" ? global : void 0;
+        if (gl && typeof gl.WebSocket !== "undefined") {
+          return { type: "native", wsConstructor: gl.WebSocket };
+        }
+        if (typeof globalThis !== "undefined" && typeof gt.WebSocketPair !== "undefined" && typeof globalThis.WebSocket === "undefined") {
+          return {
+            type: "cloudflare",
+            error: "Cloudflare Workers detected. WebSocket clients are not supported in Cloudflare Workers.",
+            workaround: "Use Cloudflare Workers WebSocket API for server-side WebSocket handling, or deploy to a different runtime."
+          };
+        }
+        if (typeof globalThis !== "undefined" && gt.EdgeRuntime || typeof navigator !== "undefined" && ((_a3 = navigator.userAgent) === null || _a3 === void 0 ? void 0 : _a3.includes("Vercel-Edge"))) {
+          return {
+            type: "unsupported",
+            error: "Edge runtime detected (Vercel Edge/Netlify Edge). WebSockets are not supported in edge functions.",
+            workaround: "Use serverless functions or a different deployment target for WebSocket functionality."
+          };
+        }
+        const _process = globalThis["process"];
+        if (_process) {
+          const processVersions = _process["versions"];
+          if (processVersions && processVersions["node"]) {
+            return {
+              type: "unsupported",
+              error: "Node.js detected but native WebSocket not found.",
+              workaround: "Ensure you are running Node.js 22+ or provide a WebSocket implementation via the transport option."
+            };
+          }
+        }
+        return {
+          type: "unsupported",
+          error: "Unknown JavaScript runtime without WebSocket support.",
+          workaround: "Ensure you're running in a supported environment (browser, Node.js, Deno) or provide a custom WebSocket implementation."
+        };
+      }
+      /**
+       * Returns the best available WebSocket constructor for the current runtime.
+       *
+       * @category Realtime
+       *
+       * @example Example with error handling
+       * ```ts
+       * try {
+       *   const WS = WebSocketFactory.getWebSocketConstructor()
+       *   const socket = new WS('wss://example.com/socket')
+       * } catch (error) {
+       *   console.error('WebSocket not available in this environment.', error)
+       * }
+       * ```
+       */
+      static getWebSocketConstructor() {
+        const env = this.detectEnvironment();
+        if (env.wsConstructor) {
+          return env.wsConstructor;
+        }
+        let errorMessage = env.error || "WebSocket not supported in this environment.";
+        if (env.workaround) {
+          errorMessage += `
+
+Suggested solution: ${env.workaround}`;
+        }
+        throw new Error(errorMessage);
+      }
+      /**
+       * Detects whether the runtime can establish WebSocket connections.
+       *
+       * @category Realtime
+       *
+       * @example Example in a Node.js script
+       * ```ts
+       * if (!WebSocketFactory.isWebSocketSupported()) {
+       *   console.error('WebSockets are required for this script.')
+       *   process.exitCode = 1
+       * }
+       * ```
+       */
+      static isWebSocketSupported() {
+        try {
+          const env = this.detectEnvironment();
+          return env.type === "native";
+        } catch (_a3) {
+          return false;
+        }
+      }
+    };
+    exports.WebSocketFactory = WebSocketFactory;
+    exports.default = WebSocketFactory;
+  }
+});
+
+// node_modules/@supabase/realtime-js/dist/main/lib/version.js
+var require_version = __commonJS({
+  "node_modules/@supabase/realtime-js/dist/main/lib/version.js"(exports) {
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    exports.version = void 0;
+    exports.version = "2.120.0";
+  }
+});
+
+// node_modules/@supabase/realtime-js/dist/main/lib/constants.js
+var require_constants = __commonJS({
+  "node_modules/@supabase/realtime-js/dist/main/lib/constants.js"(exports) {
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    exports.CONNECTION_STATE = exports.TRANSPORTS = exports.CHANNEL_EVENTS = exports.CHANNEL_STATES = exports.SOCKET_STATES = exports.MAX_PUSH_BUFFER_SIZE = exports.WS_CLOSE_NORMAL = exports.POSTGRES_CHANGES_WAIT_ERROR_GRACE = exports.DEFAULT_POSTGRES_CHANGES_WAIT_TIMEOUT = exports.DEFAULT_TIMEOUT = exports.VERSION = exports.DEFAULT_VSN = exports.VSN_2_0_0 = exports.VSN_1_0_0 = exports.DEFAULT_VERSION = void 0;
+    var version_1 = require_version();
+    exports.DEFAULT_VERSION = `realtime-js/${version_1.version}`;
+    exports.VSN_1_0_0 = "1.0.0";
+    exports.VSN_2_0_0 = "2.0.0";
+    exports.DEFAULT_VSN = exports.VSN_2_0_0;
+    exports.VERSION = version_1.version;
+    exports.DEFAULT_TIMEOUT = 1e4;
+    exports.DEFAULT_POSTGRES_CHANGES_WAIT_TIMEOUT = 15e3;
+    exports.POSTGRES_CHANGES_WAIT_ERROR_GRACE = 1e4;
+    exports.WS_CLOSE_NORMAL = 1e3;
+    exports.MAX_PUSH_BUFFER_SIZE = 100;
+    exports.SOCKET_STATES = {
+      connecting: 0,
+      open: 1,
+      closing: 2,
+      closed: 3
+    };
+    exports.CHANNEL_STATES = {
+      closed: "closed",
+      errored: "errored",
+      joined: "joined",
+      joining: "joining",
+      leaving: "leaving"
+    };
+    exports.CHANNEL_EVENTS = {
+      close: "phx_close",
+      error: "phx_error",
+      join: "phx_join",
+      reply: "phx_reply",
+      leave: "phx_leave",
+      access_token: "access_token"
+    };
+    exports.TRANSPORTS = {
+      websocket: "websocket"
+    };
+    exports.CONNECTION_STATE = {
+      connecting: "connecting",
+      open: "open",
+      closing: "closing",
+      closed: "closed"
+    };
+  }
+});
+
+// node_modules/@supabase/realtime-js/dist/main/lib/serializer.js
+var require_serializer = __commonJS({
+  "node_modules/@supabase/realtime-js/dist/main/lib/serializer.js"(exports) {
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    var Serializer = class _Serializer {
+      constructor(allowedMetadataKeys) {
+        this.HEADER_LENGTH = 1;
+        this.USER_BROADCAST_PUSH_META_LENGTH = 6;
+        this.KINDS = { userBroadcastPush: 3, userBroadcast: 4 };
+        this.BINARY_ENCODING = 0;
+        this.JSON_ENCODING = 1;
+        this.BROADCAST_EVENT = "broadcast";
+        this.allowedMetadataKeys = _Serializer.DEFAULT_METADATA_KEYS;
+        this.allowedMetadataKeys = allowedMetadataKeys !== null && allowedMetadataKeys !== void 0 ? allowedMetadataKeys : _Serializer.DEFAULT_METADATA_KEYS;
+      }
+      encode(msg, callback) {
+        if (msg.event === this.BROADCAST_EVENT && !(msg.payload instanceof ArrayBuffer) && typeof msg.payload.event === "string") {
+          return callback(this._binaryEncodeUserBroadcastPush(msg));
+        }
+        let payload = [msg.join_ref, msg.ref, msg.topic, msg.event, msg.payload];
+        return callback(JSON.stringify(payload));
+      }
+      _binaryEncodeUserBroadcastPush(message) {
+        var _a3;
+        if (this._isArrayBuffer((_a3 = message.payload) === null || _a3 === void 0 ? void 0 : _a3.payload)) {
+          return this._encodeBinaryUserBroadcastPush(message);
+        } else {
+          return this._encodeJsonUserBroadcastPush(message);
+        }
+      }
+      _encodeBinaryUserBroadcastPush(message) {
+        var _a3, _b;
+        const userPayload = (_b = (_a3 = message.payload) === null || _a3 === void 0 ? void 0 : _a3.payload) !== null && _b !== void 0 ? _b : new ArrayBuffer(0);
+        return this._encodeUserBroadcastPush(message, this.BINARY_ENCODING, userPayload);
+      }
+      _encodeJsonUserBroadcastPush(message) {
+        var _a3, _b;
+        const userPayload = (_b = (_a3 = message.payload) === null || _a3 === void 0 ? void 0 : _a3.payload) !== null && _b !== void 0 ? _b : {};
+        const encoder = new TextEncoder();
+        const encodedUserPayload = encoder.encode(JSON.stringify(userPayload)).buffer;
+        return this._encodeUserBroadcastPush(message, this.JSON_ENCODING, encodedUserPayload);
+      }
+      _encodeUserBroadcastPush(message, encodingType, encodedPayload) {
+        var _a3, _b;
+        const encoder = new TextEncoder();
+        const topic = encoder.encode(message.topic);
+        const ref = encoder.encode((_a3 = message.ref) !== null && _a3 !== void 0 ? _a3 : "");
+        const joinRef = encoder.encode((_b = message.join_ref) !== null && _b !== void 0 ? _b : "");
+        const userEvent = encoder.encode(message.payload.event);
+        const rest = this.allowedMetadataKeys ? this._pick(message.payload, this.allowedMetadataKeys) : {};
+        const metadata = encoder.encode(Object.keys(rest).length === 0 ? "" : JSON.stringify(rest));
+        if (joinRef.length > 255) {
+          throw new Error(`joinRef length ${joinRef.length} exceeds maximum of 255`);
+        }
+        if (ref.length > 255) {
+          throw new Error(`ref length ${ref.length} exceeds maximum of 255`);
+        }
+        if (topic.length > 255) {
+          throw new Error(`topic length ${topic.length} exceeds maximum of 255`);
+        }
+        if (userEvent.length > 255) {
+          throw new Error(`userEvent length ${userEvent.length} exceeds maximum of 255`);
+        }
+        if (metadata.length > 255) {
+          throw new Error(`metadata length ${metadata.length} exceeds maximum of 255`);
+        }
+        const metaLength = this.USER_BROADCAST_PUSH_META_LENGTH + joinRef.length + ref.length + topic.length + userEvent.length + metadata.length;
+        const header = new ArrayBuffer(this.HEADER_LENGTH + metaLength);
+        const view = new DataView(header);
+        const bytes = new Uint8Array(header);
+        let offset = 0;
+        view.setUint8(offset++, this.KINDS.userBroadcastPush);
+        view.setUint8(offset++, joinRef.length);
+        view.setUint8(offset++, ref.length);
+        view.setUint8(offset++, topic.length);
+        view.setUint8(offset++, userEvent.length);
+        view.setUint8(offset++, metadata.length);
+        view.setUint8(offset++, encodingType);
+        bytes.set(joinRef, offset);
+        offset += joinRef.length;
+        bytes.set(ref, offset);
+        offset += ref.length;
+        bytes.set(topic, offset);
+        offset += topic.length;
+        bytes.set(userEvent, offset);
+        offset += userEvent.length;
+        bytes.set(metadata, offset);
+        offset += metadata.length;
+        var combined = new Uint8Array(header.byteLength + encodedPayload.byteLength);
+        combined.set(new Uint8Array(header), 0);
+        combined.set(new Uint8Array(encodedPayload), header.byteLength);
+        return combined.buffer;
+      }
+      decode(rawPayload, callback) {
+        if (this._isArrayBuffer(rawPayload)) {
+          let result = this._binaryDecode(rawPayload);
+          return callback(result);
+        }
+        if (typeof rawPayload === "string") {
+          const jsonPayload = JSON.parse(rawPayload);
+          const [join_ref, ref, topic, event, payload] = jsonPayload;
+          return callback({ join_ref, ref, topic, event, payload });
+        }
+        return callback({});
+      }
+      _binaryDecode(buffer) {
+        const view = new DataView(buffer);
+        const kind = view.getUint8(0);
+        const decoder = new TextDecoder();
+        switch (kind) {
+          case this.KINDS.userBroadcast:
+            return this._decodeUserBroadcast(buffer, view, decoder);
+        }
+      }
+      _decodeUserBroadcast(buffer, view, decoder) {
+        const topicSize = view.getUint8(1);
+        const userEventSize = view.getUint8(2);
+        const metadataSize = view.getUint8(3);
+        const payloadEncoding = view.getUint8(4);
+        let offset = this.HEADER_LENGTH + 4;
+        const topic = decoder.decode(buffer.slice(offset, offset + topicSize));
+        offset = offset + topicSize;
+        const userEvent = decoder.decode(buffer.slice(offset, offset + userEventSize));
+        offset = offset + userEventSize;
+        const metadata = decoder.decode(buffer.slice(offset, offset + metadataSize));
+        offset = offset + metadataSize;
+        const payload = buffer.slice(offset, buffer.byteLength);
+        const parsedPayload = payloadEncoding === this.JSON_ENCODING ? JSON.parse(decoder.decode(payload)) : payload;
+        const data = {
+          type: this.BROADCAST_EVENT,
+          event: userEvent,
+          payload: parsedPayload
+        };
+        if (metadataSize > 0) {
+          data["meta"] = JSON.parse(metadata);
+        }
+        return { join_ref: null, ref: null, topic, event: this.BROADCAST_EVENT, payload: data };
+      }
+      _isArrayBuffer(buffer) {
+        var _a3;
+        return buffer instanceof ArrayBuffer || ((_a3 = buffer === null || buffer === void 0 ? void 0 : buffer.constructor) === null || _a3 === void 0 ? void 0 : _a3.name) === "ArrayBuffer";
+      }
+      _pick(obj, keys) {
+        if (!obj || typeof obj !== "object") {
+          return {};
+        }
+        return Object.fromEntries(Object.entries(obj).filter(([key]) => keys.includes(key)));
+      }
+    };
+    Serializer.DEFAULT_METADATA_KEYS = ["persist"];
+    exports.default = Serializer;
+  }
+});
+
+// node_modules/@supabase/realtime-js/dist/main/lib/transformers.js
+var require_transformers = __commonJS({
+  "node_modules/@supabase/realtime-js/dist/main/lib/transformers.js"(exports) {
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    exports.httpEndpointURL = exports.toTimestampString = exports.toArray = exports.toJson = exports.toNumber = exports.toBoolean = exports.convertCell = exports.convertColumn = exports.convertChangeData = exports.PostgresTypes = void 0;
+    var PostgresTypes;
+    (function(PostgresTypes2) {
+      PostgresTypes2["abstime"] = "abstime";
+      PostgresTypes2["bool"] = "bool";
+      PostgresTypes2["date"] = "date";
+      PostgresTypes2["daterange"] = "daterange";
+      PostgresTypes2["float4"] = "float4";
+      PostgresTypes2["float8"] = "float8";
+      PostgresTypes2["int2"] = "int2";
+      PostgresTypes2["int4"] = "int4";
+      PostgresTypes2["int4range"] = "int4range";
+      PostgresTypes2["int8"] = "int8";
+      PostgresTypes2["int8range"] = "int8range";
+      PostgresTypes2["json"] = "json";
+      PostgresTypes2["jsonb"] = "jsonb";
+      PostgresTypes2["money"] = "money";
+      PostgresTypes2["numeric"] = "numeric";
+      PostgresTypes2["oid"] = "oid";
+      PostgresTypes2["reltime"] = "reltime";
+      PostgresTypes2["text"] = "text";
+      PostgresTypes2["time"] = "time";
+      PostgresTypes2["timestamp"] = "timestamp";
+      PostgresTypes2["timestamptz"] = "timestamptz";
+      PostgresTypes2["timetz"] = "timetz";
+      PostgresTypes2["tsrange"] = "tsrange";
+      PostgresTypes2["tstzrange"] = "tstzrange";
+    })(PostgresTypes || (exports.PostgresTypes = PostgresTypes = {}));
+    var convertChangeData = (columns, record2, options = {}) => {
+      var _a3;
+      const skipTypes = (_a3 = options.skipTypes) !== null && _a3 !== void 0 ? _a3 : [];
+      if (!record2) {
+        return {};
+      }
+      return Object.keys(record2).reduce((acc, rec_key) => {
+        acc[rec_key] = (0, exports.convertColumn)(rec_key, columns, record2, skipTypes);
+        return acc;
+      }, {});
+    };
+    exports.convertChangeData = convertChangeData;
+    var convertColumn = (columnName, columns, record2, skipTypes) => {
+      const column = columns.find((x) => x.name === columnName);
+      const colType = column === null || column === void 0 ? void 0 : column.type;
+      const value = record2[columnName];
+      if (colType && !skipTypes.includes(colType)) {
+        return (0, exports.convertCell)(colType, value);
+      }
+      return noop(value);
+    };
+    exports.convertColumn = convertColumn;
+    var convertCell = (type, value) => {
+      if (type.charAt(0) === "_") {
+        const dataType = type.slice(1, type.length);
+        return (0, exports.toArray)(value, dataType);
+      }
+      switch (type) {
+        case PostgresTypes.bool:
+          return (0, exports.toBoolean)(value);
+        case PostgresTypes.float4:
+        case PostgresTypes.float8:
+        case PostgresTypes.int2:
+        case PostgresTypes.int4:
+        case PostgresTypes.int8:
+        case PostgresTypes.numeric:
+        case PostgresTypes.oid:
+          return (0, exports.toNumber)(value);
+        case PostgresTypes.json:
+        case PostgresTypes.jsonb:
+          return (0, exports.toJson)(value);
+        case PostgresTypes.timestamp:
+          return (0, exports.toTimestampString)(value);
+        // Format to be consistent with PostgREST
+        case PostgresTypes.abstime:
+        // To allow users to cast it based on Timezone
+        case PostgresTypes.date:
+        // To allow users to cast it based on Timezone
+        case PostgresTypes.daterange:
+        case PostgresTypes.int4range:
+        case PostgresTypes.int8range:
+        case PostgresTypes.money:
+        case PostgresTypes.reltime:
+        // To allow users to cast it based on Timezone
+        case PostgresTypes.text:
+        case PostgresTypes.time:
+        // To allow users to cast it based on Timezone
+        case PostgresTypes.timestamptz:
+        // To allow users to cast it based on Timezone
+        case PostgresTypes.timetz:
+        // To allow users to cast it based on Timezone
+        case PostgresTypes.tsrange:
+        case PostgresTypes.tstzrange:
+          return noop(value);
+        default:
+          return noop(value);
+      }
+    };
+    exports.convertCell = convertCell;
+    var noop = (value) => {
+      return value;
+    };
+    var toBoolean = (value) => {
+      switch (value) {
+        case "t":
+          return true;
+        case "f":
+          return false;
+        default:
+          return value;
+      }
+    };
+    exports.toBoolean = toBoolean;
+    var toNumber = (value) => {
+      if (typeof value === "string") {
+        const parsedValue = parseFloat(value);
+        if (!Number.isNaN(parsedValue)) {
+          return parsedValue;
+        }
+      }
+      return value;
+    };
+    exports.toNumber = toNumber;
+    var toJson = (value) => {
+      if (typeof value === "string") {
+        try {
+          return JSON.parse(value);
+        } catch (_a3) {
+          return value;
+        }
+      }
+      return value;
+    };
+    exports.toJson = toJson;
+    var toArray = (value, type) => {
+      if (typeof value !== "string") {
+        return value;
+      }
+      const lastIdx = value.length - 1;
+      const closeBrace = value[lastIdx];
+      const openBrace = value[0];
+      if (openBrace === "{" && closeBrace === "}") {
+        let arr;
+        const valTrim = value.slice(1, lastIdx);
+        try {
+          arr = JSON.parse("[" + valTrim + "]");
+        } catch (_) {
+          arr = valTrim ? valTrim.split(",") : [];
+        }
+        return arr.map((val) => (0, exports.convertCell)(type, val));
+      }
+      return value;
+    };
+    exports.toArray = toArray;
+    var toTimestampString = (value) => {
+      if (typeof value === "string") {
+        return value.replace(" ", "T");
+      }
+      return value;
+    };
+    exports.toTimestampString = toTimestampString;
+    var httpEndpointURL = (socketUrl) => {
+      const wsUrl = new URL(socketUrl);
+      wsUrl.protocol = wsUrl.protocol.replace(/^ws/i, "http");
+      wsUrl.pathname = wsUrl.pathname.replace(/\/+$/, "").replace(/\/socket\/websocket$/i, "").replace(/\/socket$/i, "").replace(/\/websocket$/i, "");
+      if (wsUrl.pathname === "" || wsUrl.pathname === "/") {
+        wsUrl.pathname = "/api/broadcast";
+      } else {
+        wsUrl.pathname = wsUrl.pathname + "/api/broadcast";
+      }
+      return wsUrl.href;
+    };
+    exports.httpEndpointURL = httpEndpointURL;
+  }
+});
+
+// node_modules/@supabase/phoenix/priv/static/phoenix.cjs.js
+var require_phoenix_cjs = __commonJS({
+  "node_modules/@supabase/phoenix/priv/static/phoenix.cjs.js"(exports, module) {
+    "use strict";
+    var __defProp2 = Object.defineProperty;
+    var __getOwnPropDesc2 = Object.getOwnPropertyDescriptor;
+    var __getOwnPropNames2 = Object.getOwnPropertyNames;
+    var __hasOwnProp2 = Object.prototype.hasOwnProperty;
+    var __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: true });
+    };
+    var __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from === "object" || typeof from === "function") {
+        for (let key of __getOwnPropNames2(from))
+          if (!__hasOwnProp2.call(to, key) && key !== except)
+            __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      }
+      return to;
+    };
+    var __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: true }), mod);
+    var phoenix_exports = {};
+    __export2(phoenix_exports, {
+      Channel: () => Channel,
+      LongPoll: () => LongPoll,
+      Presence: () => Presence,
+      Push: () => Push,
+      Serializer: () => serializer_default,
+      Socket: () => Socket,
+      Timer: () => Timer
+    });
+    module.exports = __toCommonJS2(phoenix_exports);
+    var closure = (value) => {
+      if (typeof value === "function") {
+        return (
+          /** @type {() => T} */
+          value
+        );
+      } else {
+        let closure2 = function() {
+          return value;
+        };
+        return closure2;
+      }
+    };
+    var globalSelf = typeof self !== "undefined" ? self : null;
+    var phxWindow = typeof window !== "undefined" ? window : null;
+    var global2 = globalSelf || phxWindow || globalThis;
+    var DEFAULT_VSN = "2.0.0";
+    var DEFAULT_TIMEOUT = 1e4;
+    var WS_CLOSE_NORMAL = 1e3;
+    var MAX_LONGPOLL_BATCH_SIZE = 100;
+    var SOCKET_STATES = (
+      /** @type {const} */
+      { connecting: 0, open: 1, closing: 2, closed: 3 }
+    );
+    var CHANNEL_STATES = (
+      /** @type {const} */
+      {
+        closed: "closed",
+        errored: "errored",
+        joined: "joined",
+        joining: "joining",
+        leaving: "leaving"
+      }
+    );
+    var CHANNEL_EVENTS = (
+      /** @type {const} */
+      {
+        close: "phx_close",
+        error: "phx_error",
+        join: "phx_join",
+        reply: "phx_reply",
+        leave: "phx_leave"
+      }
+    );
+    var TRANSPORTS = (
+      /** @type {const} */
+      {
+        longpoll: "longpoll",
+        websocket: "websocket"
+      }
+    );
+    var XHR_STATES = (
+      /** @type {const} */
+      {
+        complete: 4
+      }
+    );
+    var AUTH_TOKEN_PREFIX = "base64url.bearer.phx.";
+    var Push = class {
+      /**
+       * Initializes the Push
+       * @param {Channel} channel - The Channel
+       * @param {ChannelEvent} event - The event, for example `"phx_join"`
+       * @param {() => Record<string, unknown>} payload - The payload, for example `{user_id: 123}`
+       * @param {number} timeout - The push timeout in milliseconds
+       */
+      constructor(channel, event, payload, timeout) {
+        this.channel = channel;
+        this.event = event;
+        this.payload = payload || function() {
+          return {};
+        };
+        this.receivedResp = null;
+        this.timeout = timeout;
+        this.timeoutTimer = null;
+        this.recHooks = [];
+        this.sent = false;
+        this.ref = void 0;
+      }
+      /**
+       *
+       * @param {number} timeout
+       */
+      resend(timeout) {
+        this.timeout = timeout;
+        this.reset();
+        this.send();
+      }
+      /**
+       *
+       */
+      send() {
+        if (this.hasReceived("timeout")) {
+          return;
+        }
+        this.startTimeout();
+        this.sent = true;
+        this.channel.socket.push({
+          topic: this.channel.topic,
+          event: this.event,
+          payload: this.payload(),
+          ref: this.ref,
+          join_ref: this.channel.joinRef()
+        });
+      }
+      /**
+       *
+       * @param {string} status
+       * @param {(response: any) => void} callback
+       */
+      receive(status, callback) {
+        if (this.hasReceived(status)) {
+          callback(this.receivedResp.response);
+        }
+        this.recHooks.push({ status, callback });
+        return this;
+      }
+      reset() {
+        this.cancelRefEvent();
+        this.ref = null;
+        this.refEvent = null;
+        this.receivedResp = null;
+        this.sent = false;
+      }
+      destroy() {
+        this.cancelRefEvent();
+        this.cancelTimeout();
+      }
+      /**
+       * @private
+       */
+      matchReceive({ status, response, _ref }) {
+        this.recHooks.filter((h) => h.status === status).forEach((h) => h.callback(response));
+      }
+      /**
+       * @private
+       */
+      cancelRefEvent() {
+        if (!this.refEvent) {
+          return;
+        }
+        this.channel.off(this.refEvent);
+      }
+      cancelTimeout() {
+        clearTimeout(this.timeoutTimer);
+        this.timeoutTimer = null;
+      }
+      startTimeout() {
+        if (this.timeoutTimer) {
+          this.cancelTimeout();
+        }
+        this.ref = this.channel.socket.makeRef();
+        this.refEvent = this.channel.replyEventName(this.ref);
+        this.channel.on(this.refEvent, (payload) => {
+          this.cancelRefEvent();
+          this.cancelTimeout();
+          this.receivedResp = payload;
+          this.matchReceive(payload);
+        });
+        this.timeoutTimer = setTimeout(() => {
+          this.trigger("timeout", {});
+        }, this.timeout);
+      }
+      /**
+       * @private
+       */
+      hasReceived(status) {
+        return this.receivedResp && this.receivedResp.status === status;
+      }
+      trigger(status, response) {
+        this.channel.trigger(this.refEvent, { status, response });
+      }
+    };
+    var Timer = class {
+      /**
+      * @param {() => void} callback
+      * @param {(tries: number) => number} timerCalc
+      */
+      constructor(callback, timerCalc) {
+        this.callback = callback;
+        this.timerCalc = timerCalc;
+        this.timer = void 0;
+        this.tries = 0;
+      }
+      reset() {
+        this.tries = 0;
+        clearTimeout(this.timer);
+      }
+      /**
+       * Cancels any previous scheduleTimeout and schedules callback
+       */
+      scheduleTimeout() {
+        clearTimeout(this.timer);
+        this.timer = setTimeout(() => {
+          this.tries = this.tries + 1;
+          this.callback();
+        }, this.timerCalc(this.tries + 1));
+      }
+    };
+    var Channel = class {
+      /**
+       * @param {string} topic
+       * @param {Params | (() => Params)} params
+       * @param {Socket} socket
+       */
+      constructor(topic, params, socket) {
+        this.state = CHANNEL_STATES.closed;
+        this.topic = topic;
+        this.params = closure(params || {});
+        this.socket = socket;
+        this.bindings = [];
+        this.bindingRef = 0;
+        this.timeout = this.socket.timeout;
+        this.joinedOnce = false;
+        this.joinPush = new Push(this, CHANNEL_EVENTS.join, this.params, this.timeout);
+        this.pushBuffer = [];
+        this.stateChangeRefs = [];
+        this.rejoinTimer = new Timer(() => {
+          if (this.socket.isConnected()) {
+            this.rejoin();
+          }
+        }, this.socket.rejoinAfterMs);
+        this.stateChangeRefs.push(this.socket.onError(() => this.rejoinTimer.reset()));
+        this.stateChangeRefs.push(
+          this.socket.onOpen(() => {
+            this.rejoinTimer.reset();
+            if (this.isErrored()) {
+              this.rejoin();
+            }
+          })
+        );
+        this.joinPush.receive("ok", () => {
+          this.state = CHANNEL_STATES.joined;
+          this.rejoinTimer.reset();
+          this.pushBuffer.forEach((pushEvent) => pushEvent.send());
+          this.pushBuffer = [];
+        });
+        this.joinPush.receive("error", (reason) => {
+          this.state = CHANNEL_STATES.errored;
+          if (this.socket.hasLogger()) this.socket.log("channel", `error ${this.topic}`, reason);
+          if (this.socket.isConnected()) {
+            this.rejoinTimer.scheduleTimeout();
+          }
+        });
+        this.onClose(() => {
+          this.rejoinTimer.reset();
+          if (this.socket.hasLogger()) this.socket.log("channel", `close ${this.topic}`);
+          this.state = CHANNEL_STATES.closed;
+          this.socket.remove(this);
+        });
+        this.onError((reason) => {
+          if (this.socket.hasLogger()) this.socket.log("channel", `error ${this.topic}`, reason);
+          if (this.isJoining()) {
+            this.joinPush.reset();
+          }
+          this.state = CHANNEL_STATES.errored;
+          if (this.socket.isConnected()) {
+            this.rejoinTimer.scheduleTimeout();
+          }
+        });
+        this.joinPush.receive("timeout", () => {
+          if (this.socket.hasLogger()) this.socket.log("channel", `timeout ${this.topic}`, this.joinPush.timeout);
+          let leavePush = new Push(this, CHANNEL_EVENTS.leave, closure({}), this.timeout);
+          leavePush.send();
+          this.state = CHANNEL_STATES.errored;
+          this.joinPush.reset();
+          if (this.socket.isConnected()) {
+            this.rejoinTimer.scheduleTimeout();
+          }
+        });
+        this.on(CHANNEL_EVENTS.reply, (payload, ref) => {
+          this.trigger(this.replyEventName(ref), payload);
+        });
+      }
+      /**
+       * Join the channel
+       * @param {number} timeout
+       * @returns {Push}
+       */
+      join(timeout = this.timeout) {
+        if (this.joinedOnce) {
+          throw new Error("tried to join multiple times. 'join' can only be called a single time per channel instance");
+        } else {
+          this.timeout = timeout;
+          this.joinedOnce = true;
+          this.rejoin();
+          return this.joinPush;
+        }
+      }
+      /**
+       * Teardown the channel.
+       *
+       * Destroys and stops related timers.
+       */
+      teardown() {
+        this.pushBuffer.forEach((push) => push.destroy());
+        this.pushBuffer = [];
+        this.rejoinTimer.reset();
+        this.joinPush.destroy();
+        this.state = CHANNEL_STATES.closed;
+        this.bindings = [];
+      }
+      /**
+       * Hook into channel close
+       * @param {ChannelBindingCallback} callback
+       */
+      onClose(callback) {
+        this.on(CHANNEL_EVENTS.close, callback);
+      }
+      /**
+       * Hook into channel errors
+       * @param {ChannelOnErrorCallback} callback
+       * @return {number}
+       */
+      onError(callback) {
+        return this.on(CHANNEL_EVENTS.error, (reason) => callback(reason));
+      }
+      /**
+       * Subscribes on channel events
+       *
+       * Subscription returns a ref counter, which can be used later to
+       * unsubscribe the exact event listener
+       *
+       * @example
+       * const ref1 = channel.on("event", do_stuff)
+       * const ref2 = channel.on("event", do_other_stuff)
+       * channel.off("event", ref1)
+       * // Since unsubscription, do_stuff won't fire,
+       * // while do_other_stuff will keep firing on the "event"
+       *
+       * @param {string} event
+       * @param {ChannelBindingCallback} callback
+       * @returns {number} ref
+       */
+      on(event, callback) {
+        let ref = this.bindingRef++;
+        this.bindings.push({ event, ref, callback });
+        return ref;
+      }
+      /**
+       * Unsubscribes off of channel events
+       *
+       * Use the ref returned from a channel.on() to unsubscribe one
+       * handler, or pass nothing for the ref to unsubscribe all
+       * handlers for the given event.
+       *
+       * @example
+       * // Unsubscribe the do_stuff handler
+       * const ref1 = channel.on("event", do_stuff)
+       * channel.off("event", ref1)
+       *
+       * // Unsubscribe all handlers from event
+       * channel.off("event")
+       *
+       * @param {string} event
+       * @param {number} [ref]
+       */
+      off(event, ref) {
+        this.bindings = this.bindings.filter((bind) => {
+          return !(bind.event === event && (typeof ref === "undefined" || ref === bind.ref));
+        });
+      }
+      /**
+       * @private
+       */
+      canPush() {
+        return this.socket.isConnected() && this.isJoined();
+      }
+      /**
+       * Sends a message `event` to phoenix with the payload `payload`.
+       * Phoenix receives this in the `handle_in(event, payload, socket)`
+       * function. if phoenix replies or it times out (default 10000ms),
+       * then optionally the reply can be received.
+       *
+       * @example
+       * channel.push("event")
+       *   .receive("ok", payload => console.log("phoenix replied:", payload))
+       *   .receive("error", err => console.log("phoenix errored", err))
+       *   .receive("timeout", () => console.log("timed out pushing"))
+       * @param {string} event
+       * @param {Object} payload
+       * @param {number} [timeout]
+       * @returns {Push}
+       */
+      push(event, payload, timeout = this.timeout) {
+        payload = payload || {};
+        if (!this.joinedOnce) {
+          throw new Error(`tried to push '${event}' to '${this.topic}' before joining. Use channel.join() before pushing events`);
+        }
+        let pushEvent = new Push(this, event, function() {
+          return payload;
+        }, timeout);
+        if (this.canPush()) {
+          pushEvent.send();
+        } else {
+          pushEvent.startTimeout();
+          this.pushBuffer.push(pushEvent);
+        }
+        return pushEvent;
+      }
+      /** Leaves the channel
+       *
+       * Unsubscribes from server events, and
+       * instructs channel to terminate on server
+       *
+       * Triggers onClose() hooks
+       *
+       * To receive leave acknowledgements, use the `receive`
+       * hook to bind to the server ack, ie:
+       *
+       * @example
+       * channel.leave().receive("ok", () => alert("left!") )
+       *
+       * @param {number} timeout
+       * @returns {Push}
+       */
+      leave(timeout = this.timeout) {
+        this.rejoinTimer.reset();
+        this.joinPush.cancelTimeout();
+        this.state = CHANNEL_STATES.leaving;
+        let onClose = () => {
+          if (this.socket.hasLogger()) this.socket.log("channel", `leave ${this.topic}`);
+          this.trigger(CHANNEL_EVENTS.close, "leave");
+        };
+        let leavePush = new Push(this, CHANNEL_EVENTS.leave, closure({}), timeout);
+        leavePush.receive("ok", () => onClose()).receive("timeout", () => onClose());
+        leavePush.send();
+        if (!this.canPush()) {
+          leavePush.trigger("ok", {});
+        }
+        return leavePush;
+      }
+      /**
+       * Overridable message hook
+       *
+       * Receives all events for specialized message handling
+       * before dispatching to the channel callbacks.
+       *
+       * Must return the payload, modified or unmodified
+       * @type{ChannelOnMessage}
+       */
+      onMessage(_event, payload, _ref) {
+        return payload;
+      }
+      /**
+       * Overridable filter hook
+       *
+       * If this function returns `true`, `binding`'s callback will be called.
+       *
+       * @type{ChannelFilterBindings}
+       */
+      filterBindings(_binding, _payload, _ref) {
+        return true;
+      }
+      isMember(topic, event, payload, joinRef) {
+        if (this.topic !== topic) {
+          return false;
+        }
+        if (joinRef && joinRef !== this.joinRef()) {
+          if (this.socket.hasLogger()) this.socket.log("channel", "dropping outdated message", { topic, event, payload, joinRef });
+          return false;
+        } else {
+          return true;
+        }
+      }
+      joinRef() {
+        return this.joinPush.ref;
+      }
+      /**
+       * @private
+       */
+      rejoin(timeout = this.timeout) {
+        if (this.isLeaving()) {
+          return;
+        }
+        this.socket.leaveOpenTopic(this.topic);
+        this.state = CHANNEL_STATES.joining;
+        this.joinPush.resend(timeout);
+      }
+      /**
+       * @param {string} event
+       * @param {unknown} [payload]
+       * @param {?string} [ref]
+       * @param {?string} [joinRef]
+       */
+      trigger(event, payload, ref, joinRef) {
+        let handledPayload = this.onMessage(event, payload, ref, joinRef);
+        if (payload && !handledPayload) {
+          throw new Error("channel onMessage callbacks must return the payload, modified or unmodified");
+        }
+        let eventBindings = this.bindings.filter((bind) => bind.event === event && this.filterBindings(bind, payload, ref));
+        for (let i = 0; i < eventBindings.length; i++) {
+          let bind = eventBindings[i];
+          bind.callback(handledPayload, ref, joinRef || this.joinRef());
+        }
+      }
+      /**
+      * @param {string} ref
+      */
+      replyEventName(ref) {
+        return `chan_reply_${ref}`;
+      }
+      isClosed() {
+        return this.state === CHANNEL_STATES.closed;
+      }
+      isErrored() {
+        return this.state === CHANNEL_STATES.errored;
+      }
+      isJoined() {
+        return this.state === CHANNEL_STATES.joined;
+      }
+      isJoining() {
+        return this.state === CHANNEL_STATES.joining;
+      }
+      isLeaving() {
+        return this.state === CHANNEL_STATES.leaving;
+      }
+    };
+    var Ajax = class {
+      static request(method, endPoint, headers, body, timeout, ontimeout, callback) {
+        if (global2.XDomainRequest) {
+          let req = new global2.XDomainRequest();
+          return this.xdomainRequest(req, method, endPoint, body, timeout, ontimeout, callback);
+        } else if (global2.XMLHttpRequest) {
+          let req = new global2.XMLHttpRequest();
+          return this.xhrRequest(req, method, endPoint, headers, body, timeout, ontimeout, callback);
+        } else if (global2.fetch && global2.AbortController) {
+          return this.fetchRequest(method, endPoint, headers, body, timeout, ontimeout, callback);
+        } else {
+          throw new Error("No suitable XMLHttpRequest implementation found");
+        }
+      }
+      static fetchRequest(method, endPoint, headers, body, timeout, ontimeout, callback) {
+        let options = {
+          method,
+          headers,
+          body
+        };
+        let controller = null;
+        if (timeout) {
+          controller = new AbortController();
+          const _timeoutId = setTimeout(() => controller.abort(), timeout);
+          options.signal = controller.signal;
+        }
+        global2.fetch(endPoint, options).then((response) => response.text()).then((data) => this.parseJSON(data)).then((data) => callback && callback(data)).catch((err) => {
+          if (err.name === "AbortError" && ontimeout) {
+            ontimeout();
+          } else {
+            callback && callback(null);
+          }
+        });
+        return controller;
+      }
+      static xdomainRequest(req, method, endPoint, body, timeout, ontimeout, callback) {
+        req.timeout = timeout;
+        req.open(method, endPoint);
+        req.onload = () => {
+          let response = this.parseJSON(req.responseText);
+          callback && callback(response);
+        };
+        if (ontimeout) {
+          req.ontimeout = ontimeout;
+        }
+        req.onprogress = () => {
+        };
+        req.send(body);
+        return req;
+      }
+      static xhrRequest(req, method, endPoint, headers, body, timeout, ontimeout, callback) {
+        req.open(method, endPoint, true);
+        req.timeout = timeout;
+        for (let [key, value] of Object.entries(headers)) {
+          req.setRequestHeader(key, value);
+        }
+        req.onerror = () => callback && callback(null);
+        req.onreadystatechange = () => {
+          if (req.readyState === XHR_STATES.complete && callback) {
+            let response = this.parseJSON(req.responseText);
+            callback(response);
+          }
+        };
+        if (ontimeout) {
+          req.ontimeout = ontimeout;
+        }
+        req.send(body);
+        return req;
+      }
+      static parseJSON(resp) {
+        if (!resp || resp === "") {
+          return null;
+        }
+        try {
+          return JSON.parse(resp);
+        } catch {
+          console && console.log("failed to parse JSON response", resp);
+          return null;
+        }
+      }
+      static serialize(obj, parentKey) {
+        let queryStr = [];
+        for (var key in obj) {
+          if (!Object.prototype.hasOwnProperty.call(obj, key)) {
+            continue;
+          }
+          let paramKey = parentKey ? `${parentKey}[${key}]` : key;
+          let paramVal = obj[key];
+          if (typeof paramVal === "object") {
+            queryStr.push(this.serialize(paramVal, paramKey));
+          } else {
+            queryStr.push(encodeURIComponent(paramKey) + "=" + encodeURIComponent(paramVal));
+          }
+        }
+        return queryStr.join("&");
+      }
+      static appendParams(url, params) {
+        if (Object.keys(params).length === 0) {
+          return url;
+        }
+        let prefix = url.match(/\?/) ? "&" : "?";
+        return `${url}${prefix}${this.serialize(params)}`;
+      }
+    };
+    var arrayBufferToBase64 = (buffer) => {
+      let binary = "";
+      let bytes = new Uint8Array(buffer);
+      let len = bytes.byteLength;
+      for (let i = 0; i < len; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binary);
+    };
+    var LongPoll = class {
+      constructor(endPoint, protocols) {
+        if (protocols && protocols.length === 2 && protocols[1].startsWith(AUTH_TOKEN_PREFIX)) {
+          this.authToken = atob(protocols[1].slice(AUTH_TOKEN_PREFIX.length));
+        }
+        this.endPoint = null;
+        this.token = null;
+        this.skipHeartbeat = true;
+        this.reqs = /* @__PURE__ */ new Set();
+        this.awaitingBatchAck = false;
+        this.currentBatch = null;
+        this.currentBatchTimer = null;
+        this.batchBuffer = [];
+        this.onopen = function() {
+        };
+        this.onerror = function() {
+        };
+        this.onmessage = function() {
+        };
+        this.onclose = function() {
+        };
+        this.pollEndpoint = this.normalizeEndpoint(endPoint);
+        this.readyState = SOCKET_STATES.connecting;
+        setTimeout(() => this.poll(), 0);
+      }
+      normalizeEndpoint(endPoint) {
+        return endPoint.replace("ws://", "http://").replace("wss://", "https://").replace(new RegExp("(.*)/" + TRANSPORTS.websocket), "$1/" + TRANSPORTS.longpoll);
+      }
+      endpointURL() {
+        return Ajax.appendParams(this.pollEndpoint, { token: this.token });
+      }
+      closeAndRetry(code, reason, wasClean) {
+        this.close(code, reason, wasClean);
+        this.readyState = SOCKET_STATES.connecting;
+      }
+      ontimeout() {
+        this.onerror("timeout");
+        this.closeAndRetry(1005, "timeout", false);
+      }
+      isActive() {
+        return this.readyState === SOCKET_STATES.open || this.readyState === SOCKET_STATES.connecting;
+      }
+      poll() {
+        const headers = { "Accept": "application/json" };
+        if (this.authToken) {
+          headers["X-Phoenix-AuthToken"] = this.authToken;
+        }
+        this.ajax("GET", headers, null, () => this.ontimeout(), (resp) => {
+          if (resp) {
+            var { status, token, messages } = resp;
+            if (status === 410 && this.token !== null) {
+              this.onerror(410);
+              this.closeAndRetry(3410, "session_gone", false);
+              return;
+            }
+            this.token = token;
+          } else {
+            status = 0;
+          }
+          switch (status) {
+            case 200:
+              messages.forEach((msg) => {
+                setTimeout(() => this.onmessage({ data: msg }), 0);
+              });
+              this.poll();
+              break;
+            case 204:
+              this.poll();
+              break;
+            case 410:
+              this.readyState = SOCKET_STATES.open;
+              this.onopen({});
+              this.poll();
+              break;
+            case 403:
+              this.onerror(403);
+              this.close(1008, "forbidden", false);
+              break;
+            case 0:
+            case 500:
+              this.onerror(500);
+              this.closeAndRetry(1011, "internal server error", 500);
+              break;
+            default:
+              throw new Error(`unhandled poll status ${status}`);
+          }
+        });
+      }
+      // we collect all pushes within the current event loop by
+      // setTimeout 0, which optimizes back-to-back procedural
+      // pushes against an empty buffer
+      send(body) {
+        if (typeof body !== "string") {
+          body = arrayBufferToBase64(body);
+        }
+        if (this.currentBatch) {
+          this.currentBatch.push(body);
+        } else if (this.awaitingBatchAck) {
+          this.batchBuffer.push(body);
+        } else {
+          this.currentBatch = [body];
+          this.currentBatchTimer = setTimeout(() => {
+            this.batchSend(this.currentBatch);
+            this.currentBatch = null;
+          }, 0);
+        }
+      }
+      batchSend(messages, offset = 0) {
+        this.awaitingBatchAck = true;
+        const next = offset + MAX_LONGPOLL_BATCH_SIZE;
+        const batch = messages.slice(offset, next);
+        this.ajax("POST", { "Content-Type": "application/x-ndjson" }, batch.join("\n"), () => this.onerror("timeout"), (resp) => {
+          if (!resp || resp.status !== 200) {
+            this.awaitingBatchAck = false;
+            this.onerror(resp && resp.status);
+            this.closeAndRetry(1011, "internal server error", false);
+          } else if (next < messages.length) {
+            this.batchSend(messages, next);
+          } else if (this.batchBuffer.length > 0) {
+            this.batchSend(this.batchBuffer);
+            this.batchBuffer = [];
+          } else {
+            this.awaitingBatchAck = false;
+          }
+        });
+      }
+      close(code, reason, wasClean) {
+        for (let req of this.reqs) {
+          req.abort();
+        }
+        this.readyState = SOCKET_STATES.closed;
+        let opts = Object.assign({ code: 1e3, reason: void 0, wasClean: true }, { code, reason, wasClean });
+        this.batchBuffer = [];
+        clearTimeout(this.currentBatchTimer);
+        this.currentBatchTimer = null;
+        if (typeof CloseEvent !== "undefined") {
+          this.onclose(new CloseEvent("close", opts));
+        } else {
+          this.onclose(opts);
+        }
+      }
+      ajax(method, headers, body, onCallerTimeout, callback) {
+        let req;
+        let ontimeout = () => {
+          this.reqs.delete(req);
+          onCallerTimeout();
+        };
+        req = Ajax.request(method, this.endpointURL(), headers, body, this.timeout, ontimeout, (resp) => {
+          this.reqs.delete(req);
+          if (this.isActive()) {
+            callback(resp);
+          }
+        });
+        this.reqs.add(req);
+      }
+    };
+    var Presence = class _Presence {
+      /**
+       * Initializes the Presence
+       * @param {Channel} channel - The Channel
+       * @param {PresenceOptions} [opts] - The options, for example `{events: {state: "state", diff: "diff"}}`
+       */
+      constructor(channel, opts = {}) {
+        let events = opts.events || /** @type {PresenceEvents} */
+        { state: "presence_state", diff: "presence_diff" };
+        this.state = /* @__PURE__ */ Object.create(null);
+        this.pendingDiffs = [];
+        this.channel = channel;
+        this.joinRef = null;
+        this.caller = {
+          onJoin: function() {
+          },
+          onLeave: function() {
+          },
+          onSync: function() {
+          }
+        };
+        this.channel.on(events.state, (newState) => {
+          let { onJoin, onLeave, onSync } = this.caller;
+          this.joinRef = this.channel.joinRef();
+          this.state = _Presence.syncState(this.state, newState, onJoin, onLeave);
+          this.pendingDiffs.forEach((diff) => {
+            this.state = _Presence.syncDiff(this.state, diff, onJoin, onLeave);
+          });
+          this.pendingDiffs = [];
+          onSync();
+        });
+        this.channel.on(events.diff, (diff) => {
+          let { onJoin, onLeave, onSync } = this.caller;
+          if (this.inPendingSyncState()) {
+            this.pendingDiffs.push(diff);
+          } else {
+            this.state = _Presence.syncDiff(this.state, diff, onJoin, onLeave);
+            onSync();
+          }
+        });
+      }
+      /**
+       * @param {PresenceOnJoin} callback
+       */
+      onJoin(callback) {
+        this.caller.onJoin = callback;
+      }
+      /**
+       * @param {PresenceOnLeave} callback
+       */
+      onLeave(callback) {
+        this.caller.onLeave = callback;
+      }
+      /**
+       * @param {PresenceOnSync} callback
+       */
+      onSync(callback) {
+        this.caller.onSync = callback;
+      }
+      /**
+       * Returns the array of presences, with selected metadata.
+       *
+       * @template [T=PresenceState]
+       * @param {((key: string, obj: PresenceState) => T)} [by]
+       *
+       * @returns {T[]}
+       */
+      list(by) {
+        return _Presence.list(this.state, by);
+      }
+      inPendingSyncState() {
+        return !this.joinRef || this.joinRef !== this.channel.joinRef();
+      }
+      // lower-level public static API
+      /**
+       * Used to sync the list of presences on the server
+       * with the client's state. An optional `onJoin` and `onLeave` callback can
+       * be provided to react to changes in the client's local presences across
+       * disconnects and reconnects with the server.
+       *
+       * @param {Record<string, PresenceState>} currentState
+       * @param {Record<string, PresenceState>} newState
+       * @param {PresenceOnJoin} onJoin
+       * @param {PresenceOnLeave} onLeave
+       *
+       * @returns {Record<string, PresenceState>}
+       */
+      static syncState(currentState, newState, onJoin, onLeave) {
+        let state2 = this.toNullProtoObj(this.clone(currentState));
+        newState = this.toNullProtoObj(newState);
+        let joins = /* @__PURE__ */ Object.create(null);
+        let leaves = /* @__PURE__ */ Object.create(null);
+        this.map(state2, (key, presence) => {
+          if (!newState[key]) {
+            leaves[key] = presence;
+          }
+        });
+        this.map(newState, (key, newPresence) => {
+          let currentPresence = state2[key];
+          if (currentPresence) {
+            let newRefs = newPresence.metas.map((m) => m.phx_ref);
+            let curRefs = currentPresence.metas.map((m) => m.phx_ref);
+            let joinedMetas = newPresence.metas.filter((m) => curRefs.indexOf(m.phx_ref) < 0);
+            let leftMetas = currentPresence.metas.filter((m) => newRefs.indexOf(m.phx_ref) < 0);
+            if (joinedMetas.length > 0) {
+              joins[key] = newPresence;
+              joins[key].metas = joinedMetas;
+            }
+            if (leftMetas.length > 0) {
+              leaves[key] = this.clone(currentPresence);
+              leaves[key].metas = leftMetas;
+            }
+          } else {
+            joins[key] = newPresence;
+          }
+        });
+        return this.syncDiff(state2, { joins, leaves }, onJoin, onLeave);
+      }
+      /**
+       *
+       * Used to sync a diff of presence join and leave
+       * events from the server, as they happen. Like `syncState`, `syncDiff`
+       * accepts optional `onJoin` and `onLeave` callbacks to react to a user
+       * joining or leaving from a device.
+       *
+       * @param {Record<string, PresenceState>} state
+       * @param {PresenceDiff} diff
+       * @param {PresenceOnJoin} onJoin
+       * @param {PresenceOnLeave} onLeave
+       *
+       * @returns {Record<string, PresenceState>}
+       */
+      static syncDiff(state2, diff, onJoin, onLeave) {
+        state2 = this.toNullProtoObj(state2);
+        let { joins, leaves } = this.clone(diff);
+        if (!onJoin) {
+          onJoin = function() {
+          };
+        }
+        if (!onLeave) {
+          onLeave = function() {
+          };
+        }
+        this.map(joins, (key, newPresence) => {
+          let currentPresence = state2[key];
+          state2[key] = this.clone(newPresence);
+          if (currentPresence) {
+            let joinedRefs = state2[key].metas.map((m) => m.phx_ref);
+            let curMetas = currentPresence.metas.filter((m) => joinedRefs.indexOf(m.phx_ref) < 0);
+            state2[key].metas.unshift(...curMetas);
+          }
+          onJoin(key, currentPresence, newPresence);
+        });
+        this.map(leaves, (key, leftPresence) => {
+          let currentPresence = state2[key];
+          if (!currentPresence) {
+            return;
+          }
+          let refsToRemove = leftPresence.metas.map((m) => m.phx_ref);
+          currentPresence.metas = currentPresence.metas.filter((p) => {
+            return refsToRemove.indexOf(p.phx_ref) < 0;
+          });
+          onLeave(key, currentPresence, leftPresence);
+          if (currentPresence.metas.length === 0) {
+            delete state2[key];
+          }
+        });
+        return state2;
+      }
+      /**
+       * Returns the array of presences, with selected metadata.
+       *
+       * @template [T=PresenceState]
+       * @param {Record<string, PresenceState>} presences
+       * @param {((key: string, obj: PresenceState) => T)} [chooser]
+       *
+       * @returns {T[]}
+       */
+      static list(presences, chooser) {
+        if (!chooser) {
+          chooser = function(key, pres) {
+            return pres;
+          };
+        }
+        return this.map(presences, (key, presence) => {
+          return chooser(key, presence);
+        });
+      }
+      // private
+      /**
+      * @template T
+      * @param {Record<string, PresenceState>} obj
+      * @param {(key: string, obj: PresenceState) => T} func
+      */
+      static map(obj, func) {
+        return Object.getOwnPropertyNames(obj).map((key) => func(key, obj[key]));
+      }
+      // Presence keys are chosen on the server and may collide with
+      // Object.prototype properties ("__proto__", "constructor", ...), so any
+      // object indexed by presence key must not have a prototype chain
+      //
+      // TODO: replace the null-prototype objects with Maps in Phoenix 2.0
+      // (breaking change for the lower-level static API)
+      static toNullProtoObj(obj) {
+        if (Object.getPrototypeOf(obj) === null) {
+          return obj;
+        }
+        let cleaned = /* @__PURE__ */ Object.create(null);
+        Object.getOwnPropertyNames(obj).forEach((key) => {
+          cleaned[key] = obj[key];
+        });
+        return cleaned;
+      }
+      /**
+      * @template T
+      * @param {T} obj
+      * @returns {T}
+      */
+      static clone(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+    };
+    var serializer_default = {
+      HEADER_LENGTH: 1,
+      META_LENGTH: 4,
+      KINDS: { push: 0, reply: 1, broadcast: 2 },
+      /**
+      * @template T
+      * @param {Message<Record<string, any>>} msg
+      * @param {(msg: ArrayBuffer | string) => T} callback
+      * @returns {T}
+      */
+      encode(msg, callback) {
+        if (msg.payload.constructor === ArrayBuffer) {
+          return callback(this.binaryEncode(msg));
+        } else {
+          let payload = [msg.join_ref, msg.ref, msg.topic, msg.event, msg.payload];
+          return callback(JSON.stringify(payload));
+        }
+      },
+      /**
+      * @template T
+      * @param {ArrayBuffer | string} rawPayload
+      * @param {(msg: Message<unknown>) => T} callback
+      * @returns {T}
+      */
+      decode(rawPayload, callback) {
+        if (rawPayload.constructor === ArrayBuffer) {
+          return callback(this.binaryDecode(rawPayload));
+        } else {
+          let [join_ref, ref, topic, event, payload] = JSON.parse(rawPayload);
+          return callback({ join_ref, ref, topic, event, payload });
+        }
+      },
+      /** @private */
+      binaryEncode(message) {
+        let { join_ref, ref, event, topic, payload } = message;
+        let encoder = new TextEncoder();
+        let joinRefBytes = encoder.encode(join_ref);
+        let refBytes = encoder.encode(ref);
+        let topicBytes = encoder.encode(topic);
+        let eventBytes = encoder.encode(event);
+        this.assertFieldSize(joinRefBytes.byteLength, "join_ref");
+        this.assertFieldSize(refBytes.byteLength, "ref");
+        this.assertFieldSize(topicBytes.byteLength, "topic");
+        this.assertFieldSize(eventBytes.byteLength, "event");
+        let metaLength = this.META_LENGTH + joinRefBytes.byteLength + refBytes.byteLength + topicBytes.byteLength + eventBytes.byteLength;
+        let header = new ArrayBuffer(this.HEADER_LENGTH + metaLength);
+        let headerBytes = new Uint8Array(header);
+        let view = new DataView(header);
+        let offset = 0;
+        view.setUint8(offset++, this.KINDS.push);
+        view.setUint8(offset++, joinRefBytes.byteLength);
+        view.setUint8(offset++, refBytes.byteLength);
+        view.setUint8(offset++, topicBytes.byteLength);
+        view.setUint8(offset++, eventBytes.byteLength);
+        headerBytes.set(joinRefBytes, offset);
+        offset += joinRefBytes.byteLength;
+        headerBytes.set(refBytes, offset);
+        offset += refBytes.byteLength;
+        headerBytes.set(topicBytes, offset);
+        offset += topicBytes.byteLength;
+        headerBytes.set(eventBytes, offset);
+        offset += eventBytes.byteLength;
+        var combined = new Uint8Array(header.byteLength + payload.byteLength);
+        combined.set(headerBytes, 0);
+        combined.set(new Uint8Array(payload), header.byteLength);
+        return combined.buffer;
+      },
+      assertFieldSize(size, name) {
+        if (size > 255) {
+          throw new Error(`unable to convert ${name} to binary: must be less than or equal to 255 bytes, but is ${size} bytes`);
+        }
+      },
+      /**
+      * @private
+      */
+      binaryDecode(buffer) {
+        let view = new DataView(buffer);
+        let kind = view.getUint8(0);
+        let decoder = new TextDecoder();
+        switch (kind) {
+          case this.KINDS.push:
+            return this.decodePush(buffer, view, decoder);
+          case this.KINDS.reply:
+            return this.decodeReply(buffer, view, decoder);
+          case this.KINDS.broadcast:
+            return this.decodeBroadcast(buffer, view, decoder);
+        }
+      },
+      /** @private */
+      decodePush(buffer, view, decoder) {
+        let joinRefSize = view.getUint8(1);
+        let topicSize = view.getUint8(2);
+        let eventSize = view.getUint8(3);
+        let offset = this.HEADER_LENGTH + this.META_LENGTH - 1;
+        let joinRef = decoder.decode(buffer.slice(offset, offset + joinRefSize));
+        offset = offset + joinRefSize;
+        let topic = decoder.decode(buffer.slice(offset, offset + topicSize));
+        offset = offset + topicSize;
+        let event = decoder.decode(buffer.slice(offset, offset + eventSize));
+        offset = offset + eventSize;
+        let data = buffer.slice(offset, buffer.byteLength);
+        return { join_ref: joinRef, ref: null, topic, event, payload: data };
+      },
+      /** @private */
+      decodeReply(buffer, view, decoder) {
+        let joinRefSize = view.getUint8(1);
+        let refSize = view.getUint8(2);
+        let topicSize = view.getUint8(3);
+        let eventSize = view.getUint8(4);
+        let offset = this.HEADER_LENGTH + this.META_LENGTH;
+        let joinRef = decoder.decode(buffer.slice(offset, offset + joinRefSize));
+        offset = offset + joinRefSize;
+        let ref = decoder.decode(buffer.slice(offset, offset + refSize));
+        offset = offset + refSize;
+        let topic = decoder.decode(buffer.slice(offset, offset + topicSize));
+        offset = offset + topicSize;
+        let event = decoder.decode(buffer.slice(offset, offset + eventSize));
+        offset = offset + eventSize;
+        let data = buffer.slice(offset, buffer.byteLength);
+        let payload = { status: event, response: data };
+        return { join_ref: joinRef, ref, topic, event: CHANNEL_EVENTS.reply, payload };
+      },
+      /** @private */
+      decodeBroadcast(buffer, view, decoder) {
+        let topicSize = view.getUint8(1);
+        let eventSize = view.getUint8(2);
+        let offset = this.HEADER_LENGTH + 2;
+        let topic = decoder.decode(buffer.slice(offset, offset + topicSize));
+        offset = offset + topicSize;
+        let event = decoder.decode(buffer.slice(offset, offset + eventSize));
+        offset = offset + eventSize;
+        let data = buffer.slice(offset, buffer.byteLength);
+        return { join_ref: null, ref: null, topic, event, payload: data };
+      }
+    };
+    var Socket = class {
+      /** Initializes the Socket *
+       *
+       * For IE8 support use an ES5-shim (https://github.com/es-shims/es5-shim)
+       *
+       * @constructor
+       * @param {string} endPoint - The string WebSocket endpoint, ie, `"ws://example.com/socket"`,
+       *                                               `"wss://example.com"`
+       *                                               `"/socket"` (inherited host & protocol)
+       * @param {SocketOptions} [opts] - Optional configuration
+       */
+      constructor(endPoint, opts = {}) {
+        this.stateChangeCallbacks = { open: [], close: [], error: [], message: [] };
+        this.channels = [];
+        this.sendBuffer = [];
+        this.ref = 0;
+        this.fallbackRef = null;
+        this.timeout = opts.timeout || DEFAULT_TIMEOUT;
+        this.transport = opts.transport || global2.WebSocket || LongPoll;
+        this.conn = void 0;
+        this.primaryPassedHealthCheck = false;
+        this.longPollFallbackMs = opts.longPollFallbackMs;
+        this.fallbackTimer = null;
+        let envSessionStorage = null;
+        try {
+          envSessionStorage = global2 && global2.sessionStorage;
+        } catch {
+        }
+        this.sessionStore = opts.sessionStorage || envSessionStorage;
+        this.establishedConnections = 0;
+        this.defaultEncoder = serializer_default.encode.bind(serializer_default);
+        this.defaultDecoder = serializer_default.decode.bind(serializer_default);
+        this.closeWasClean = true;
+        this.disconnecting = false;
+        this.binaryType = opts.binaryType || "arraybuffer";
+        this.connectClock = 1;
+        this.pageHidden = false;
+        this.encode = void 0;
+        this.decode = void 0;
+        if (this.transport !== LongPoll) {
+          this.encode = opts.encode || this.defaultEncoder;
+          this.decode = opts.decode || this.defaultDecoder;
+        } else {
+          this.encode = this.defaultEncoder;
+          this.decode = this.defaultDecoder;
+        }
+        let awaitingConnectionOnPageShow = null;
+        if (phxWindow && phxWindow.addEventListener) {
+          phxWindow.addEventListener("pagehide", (_e) => {
+            if (this.conn) {
+              this.disconnect();
+              awaitingConnectionOnPageShow = this.connectClock;
+            }
+          });
+          phxWindow.addEventListener("pageshow", (_e) => {
+            if (awaitingConnectionOnPageShow === this.connectClock) {
+              awaitingConnectionOnPageShow = null;
+              this.connect();
+            }
+          });
+          phxWindow.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "hidden") {
+              this.pageHidden = true;
+            } else {
+              this.pageHidden = false;
+              if (!this.isConnected() && !this.closeWasClean) {
+                this.teardown(() => this.connect());
+              }
+            }
+          });
+        }
+        this.heartbeatIntervalMs = opts.heartbeatIntervalMs || 3e4;
+        this.autoSendHeartbeat = opts.autoSendHeartbeat ?? true;
+        this.heartbeatCallback = opts.heartbeatCallback ?? (() => {
+        });
+        this.rejoinAfterMs = (tries) => {
+          if (opts.rejoinAfterMs) {
+            return opts.rejoinAfterMs(tries);
+          } else {
+            return [1e3, 2e3, 5e3][tries - 1] || 1e4;
+          }
+        };
+        this.reconnectAfterMs = (tries) => {
+          if (opts.reconnectAfterMs) {
+            return opts.reconnectAfterMs(tries);
+          } else {
+            return [10, 50, 100, 150, 200, 250, 500, 1e3, 2e3][tries - 1] || 5e3;
+          }
+        };
+        this.logger = opts.logger || null;
+        if (!this.logger && opts.debug) {
+          this.logger = (kind, msg, data) => {
+            console.log(`${kind}: ${msg}`, data);
+          };
+        }
+        this.longpollerTimeout = opts.longpollerTimeout || 2e4;
+        this.params = closure(opts.params || {});
+        this.endPoint = `${endPoint}/${TRANSPORTS.websocket}`;
+        this.vsn = opts.vsn || DEFAULT_VSN;
+        this.heartbeatTimeoutTimer = null;
+        this.heartbeatTimer = null;
+        this.heartbeatSentAt = null;
+        this.pendingHeartbeatRef = null;
+        this.reconnectTimer = new Timer(() => {
+          if (this.pageHidden) {
+            this.log("Not reconnecting as page is hidden!");
+            this.teardown();
+            return;
+          }
+          this.teardown(async () => {
+            if (opts.beforeReconnect) await opts.beforeReconnect();
+            this.connect();
+          });
+        }, this.reconnectAfterMs);
+        this.authToken = opts.authToken && closure(opts.authToken);
+      }
+      /**
+       * Returns the LongPoll transport reference
+       */
+      getLongPollTransport() {
+        return LongPoll;
+      }
+      /**
+       * Disconnects and replaces the active transport
+       *
+       * @param {SocketTransport} newTransport - The new transport class to instantiate
+       *
+       */
+      replaceTransport(newTransport) {
+        this.connectClock++;
+        this.closeWasClean = true;
+        clearTimeout(this.fallbackTimer);
+        this.reconnectTimer.reset();
+        if (this.conn) {
+          this.conn.close();
+          this.conn = null;
+        }
+        this.transport = newTransport;
+      }
+      /**
+       * Returns the socket protocol
+       *
+       * @returns {"wss" | "ws"}
+       */
+      protocol() {
+        return location.protocol.match(/^https/) ? "wss" : "ws";
+      }
+      /**
+       * The fully qualified socket url
+       *
+       * @returns {string}
+       */
+      endPointURL() {
+        let uri = Ajax.appendParams(
+          Ajax.appendParams(this.endPoint, this.params()),
+          { vsn: this.vsn }
+        );
+        if (uri.charAt(0) !== "/") {
+          return uri;
+        }
+        if (uri.charAt(1) === "/") {
+          return `${this.protocol()}:${uri}`;
+        }
+        return `${this.protocol()}://${location.host}${uri}`;
+      }
+      /**
+       * Disconnects the socket
+       *
+       * See https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent#Status_codes for valid status codes.
+       *
+       * @param {() => void} [callback] - Optional callback which is called after socket is disconnected.
+       * @param {number} [code] - A status code for disconnection (Optional).
+       * @param {string} [reason] - A textual description of the reason to disconnect. (Optional)
+       */
+      disconnect(callback, code, reason) {
+        this.connectClock++;
+        this.disconnecting = true;
+        this.closeWasClean = true;
+        clearTimeout(this.fallbackTimer);
+        this.reconnectTimer.reset();
+        this.teardown(() => {
+          this.disconnecting = false;
+          callback && callback();
+        }, code, reason);
+      }
+      /**
+       * @param {Params} [params] - [DEPRECATED] The params to send when connecting, for example `{user_id: userToken}`
+       *
+       * Passing params to connect is deprecated; pass them in the Socket constructor instead:
+       * `new Socket("/socket", {params: {user_id: userToken}})`.
+       */
+      connect(params) {
+        if (params) {
+          console && console.log("passing params to connect is deprecated. Instead pass :params to the Socket constructor");
+          this.params = closure(params);
+        }
+        if (this.conn && !this.disconnecting) {
+          return;
+        }
+        if (this.longPollFallbackMs && this.transport !== LongPoll) {
+          this.connectWithFallback(LongPoll, this.longPollFallbackMs);
+        } else {
+          this.transportConnect();
+        }
+      }
+      /**
+       * Logs the message. Override `this.logger` for specialized logging. noops by default
+       * @param {string} kind
+       * @param {string} msg
+       * @param {Object} data
+       */
+      log(kind, msg, data) {
+        this.logger && this.logger(kind, msg, data);
+      }
+      /**
+       * Returns true if a logger has been set on this socket.
+       */
+      hasLogger() {
+        return this.logger !== null;
+      }
+      /**
+       * Registers callbacks for connection open events
+       *
+       * @example socket.onOpen(function(){ console.info("the socket was opened") })
+       *
+       * @param {SocketOnOpen} callback
+       */
+      onOpen(callback) {
+        let ref = this.makeRef();
+        this.stateChangeCallbacks.open.push([ref, callback]);
+        return ref;
+      }
+      /**
+       * Registers callbacks for connection close events
+       * @param {SocketOnClose} callback
+       * @returns {string}
+       */
+      onClose(callback) {
+        let ref = this.makeRef();
+        this.stateChangeCallbacks.close.push([ref, callback]);
+        return ref;
+      }
+      /**
+       * Registers callbacks for connection error events
+       *
+       * @example socket.onError(function(error){ alert("An error occurred") })
+       *
+       * @param {SocketOnError} callback
+       * @returns {string}
+       */
+      onError(callback) {
+        let ref = this.makeRef();
+        this.stateChangeCallbacks.error.push([ref, callback]);
+        return ref;
+      }
+      /**
+       * Registers callbacks for connection message events
+       * @param {SocketOnMessage} callback
+       * @returns {string}
+       */
+      onMessage(callback) {
+        let ref = this.makeRef();
+        this.stateChangeCallbacks.message.push([ref, callback]);
+        return ref;
+      }
+      /**
+       * Sets a callback that receives lifecycle events for internal heartbeat messages.
+       * Useful for instrumenting connection health (e.g. sent/ok/timeout/disconnected).
+       * @param {HeartbeatCallback} callback
+       */
+      onHeartbeat(callback) {
+        this.heartbeatCallback = callback;
+      }
+      /**
+       * Pings the server and invokes the callback with the RTT in milliseconds
+       * @param {(timeDelta: number) => void} callback
+       *
+       * Returns true if the ping was pushed or false if unable to be pushed.
+       */
+      ping(callback) {
+        if (!this.isConnected()) {
+          return false;
+        }
+        let ref = this.makeRef();
+        let startTime = Date.now();
+        this.push({ topic: "phoenix", event: "heartbeat", payload: {}, ref });
+        let onMsgRef = this.onMessage((msg) => {
+          if (msg.ref === ref) {
+            this.off([onMsgRef]);
+            callback(Date.now() - startTime);
+          }
+        });
+        return true;
+      }
+      /**
+       * @private
+       *
+       * @param {Function}
+       */
+      transportName(transport) {
+        switch (transport) {
+          case LongPoll:
+            return "LongPoll";
+          default:
+            return transport.name;
+        }
+      }
+      /**
+       * @private
+       */
+      transportConnect() {
+        this.connectClock++;
+        this.closeWasClean = false;
+        let protocols = void 0;
+        if (this.authToken) {
+          protocols = ["phoenix", `${AUTH_TOKEN_PREFIX}${btoa(this.authToken()).replace(/=/g, "")}`];
+        }
+        this.conn = new this.transport(this.endPointURL(), protocols);
+        this.conn.binaryType = this.binaryType;
+        this.conn.timeout = this.longpollerTimeout;
+        this.conn.onopen = () => this.onConnOpen();
+        this.conn.onerror = (error2) => this.onConnError(error2);
+        this.conn.onmessage = (event) => this.onConnMessage(event);
+        this.conn.onclose = (event) => this.onConnClose(event);
+      }
+      getSession(key) {
+        return this.sessionStore && this.sessionStore.getItem(key);
+      }
+      storeSession(key, val) {
+        this.sessionStore && this.sessionStore.setItem(key, val);
+      }
+      connectWithFallback(fallbackTransport, fallbackThreshold = 2500) {
+        clearTimeout(this.fallbackTimer);
+        let established = false;
+        let primaryTransport = true;
+        let openRef, errorRef;
+        let fallbackTransportName = this.transportName(fallbackTransport);
+        let fallback = (reason) => {
+          this.log("transport", `falling back to ${fallbackTransportName}...`, reason);
+          this.off([openRef, errorRef]);
+          primaryTransport = false;
+          this.replaceTransport(fallbackTransport);
+          this.transportConnect();
+        };
+        if (this.getSession(`phx:fallback:${fallbackTransportName}`)) {
+          return fallback("memorized");
+        }
+        this.fallbackTimer = setTimeout(fallback, fallbackThreshold);
+        errorRef = this.onError((reason) => {
+          this.log("transport", "error", reason);
+          if (primaryTransport && !established) {
+            clearTimeout(this.fallbackTimer);
+            fallback(reason);
+          }
+        });
+        if (this.fallbackRef) {
+          this.off([this.fallbackRef]);
+        }
+        this.fallbackRef = this.onOpen(() => {
+          established = true;
+          if (!primaryTransport) {
+            let fallbackTransportName2 = this.transportName(fallbackTransport);
+            if (!this.primaryPassedHealthCheck) {
+              this.storeSession(`phx:fallback:${fallbackTransportName2}`, "true");
+            }
+            return this.log("transport", `established ${fallbackTransportName2} fallback`);
+          }
+          clearTimeout(this.fallbackTimer);
+          this.fallbackTimer = setTimeout(fallback, fallbackThreshold);
+          this.ping((rtt) => {
+            this.log("transport", "connected to primary after", rtt);
+            this.primaryPassedHealthCheck = true;
+            clearTimeout(this.fallbackTimer);
+          });
+        });
+        this.transportConnect();
+      }
+      clearHeartbeats() {
+        clearTimeout(this.heartbeatTimer);
+        clearTimeout(this.heartbeatTimeoutTimer);
+      }
+      onConnOpen() {
+        if (this.hasLogger()) this.log("transport", `connected to ${this.endPointURL()}`);
+        this.closeWasClean = false;
+        this.disconnecting = false;
+        this.establishedConnections++;
+        this.flushSendBuffer();
+        this.reconnectTimer.reset();
+        if (this.autoSendHeartbeat) {
+          this.resetHeartbeat();
+        }
+        this.triggerStateCallbacks("open");
+      }
+      /**
+       * @private
+       */
+      heartbeatTimeout() {
+        if (this.pendingHeartbeatRef) {
+          this.pendingHeartbeatRef = null;
+          this.heartbeatSentAt = null;
+          if (this.hasLogger()) {
+            this.log("transport", "heartbeat timeout. Attempting to re-establish connection");
+          }
+          try {
+            this.heartbeatCallback("timeout");
+          } catch (e) {
+            this.log("error", "error in heartbeat callback", e);
+          }
+          this.triggerChanError(new Error("heartbeat timeout"));
+          this.closeWasClean = false;
+          this.teardown(() => this.reconnectTimer.scheduleTimeout(), WS_CLOSE_NORMAL, "heartbeat timeout");
+        }
+      }
+      resetHeartbeat() {
+        if (this.conn && this.conn.skipHeartbeat) {
+          return;
+        }
+        this.pendingHeartbeatRef = null;
+        this.clearHeartbeats();
+        this.heartbeatTimer = setTimeout(() => this.sendHeartbeat(), this.heartbeatIntervalMs);
+      }
+      teardown(callback, code, reason) {
+        if (!this.conn) {
+          return callback && callback();
+        }
+        const connToClose = this.conn;
+        this.waitForBufferDone(connToClose, () => {
+          if (code) {
+            connToClose.close(code, reason || "");
+          } else {
+            connToClose.close();
+          }
+          this.waitForSocketClosed(connToClose, () => {
+            if (this.conn === connToClose) {
+              this.conn.onopen = function() {
+              };
+              this.conn.onerror = function() {
+              };
+              this.conn.onmessage = function() {
+              };
+              this.conn.onclose = function() {
+              };
+              this.conn = null;
+            }
+            callback && callback();
+          });
+        });
+      }
+      waitForBufferDone(conn, callback, tries = 1) {
+        if (tries === 5 || !conn.bufferedAmount) {
+          callback();
+          return;
+        }
+        setTimeout(() => {
+          this.waitForBufferDone(conn, callback, tries + 1);
+        }, 150 * tries);
+      }
+      waitForSocketClosed(conn, callback, tries = 1) {
+        if (tries === 5 || conn.readyState === SOCKET_STATES.closed) {
+          callback();
+          return;
+        }
+        setTimeout(() => {
+          this.waitForSocketClosed(conn, callback, tries + 1);
+        }, 150 * tries);
+      }
+      /**
+      * @param {CloseEvent} event
+      */
+      onConnClose(event) {
+        if (this.conn) this.conn.onclose = () => {
+        };
+        if (this.hasLogger()) this.log("transport", "close", event);
+        this.triggerChanError(event);
+        this.clearHeartbeats();
+        if (!this.closeWasClean) {
+          this.reconnectTimer.scheduleTimeout();
+        }
+        this.triggerStateCallbacks("close", event);
+      }
+      /**
+       * @private
+       * @param {Event} error
+       */
+      onConnError(error2) {
+        if (this.hasLogger()) this.log("transport", "error", error2);
+        let transportBefore = this.transport;
+        let establishedBefore = this.establishedConnections;
+        this.triggerStateCallbacks("error", error2, transportBefore, establishedBefore);
+        if (transportBefore === this.transport || establishedBefore > 0) {
+          this.triggerChanError(error2);
+        }
+      }
+      /**
+       * @private
+       * @param {unknown} [reason] underlying close/error event forwarded to channel error listeners
+       */
+      triggerChanError(reason) {
+        this.channels.forEach((channel) => {
+          if (!(channel.isErrored() || channel.isLeaving() || channel.isClosed())) {
+            channel.trigger(CHANNEL_EVENTS.error, reason);
+          }
+        });
+      }
+      /**
+       * @returns {string}
+       */
+      connectionState() {
+        switch (this.conn && this.conn.readyState) {
+          case SOCKET_STATES.connecting:
+            return "connecting";
+          case SOCKET_STATES.open:
+            return "open";
+          case SOCKET_STATES.closing:
+            return "closing";
+          default:
+            return "closed";
+        }
+      }
+      /**
+       * @returns {boolean}
+       */
+      isConnected() {
+        return this.connectionState() === "open";
+      }
+      /**
+       *
+       * @param {Channel} channel
+       */
+      remove(channel) {
+        this.off(channel.stateChangeRefs);
+        this.channels = this.channels.filter((c) => c !== channel);
+      }
+      /**
+       * Removes `onOpen`, `onClose`, `onError,` and `onMessage` registrations.
+       *
+       * @param {string[]} refs - list of refs returned by calls to
+       *                 `onOpen`, `onClose`, `onError,` and `onMessage`
+       */
+      off(refs) {
+        for (let key in this.stateChangeCallbacks) {
+          this.stateChangeCallbacks[key] = this.stateChangeCallbacks[key].filter(([ref]) => {
+            return refs.indexOf(ref) === -1;
+          });
+        }
+      }
+      /**
+       * Initiates a new channel for the given topic
+       *
+       * @param {string} topic
+       * @param {Params | (() => Params)} [chanParams]- Parameters for the channel
+       * @returns {Channel}
+       */
+      channel(topic, chanParams = {}) {
+        let chan = new Channel(topic, chanParams, this);
+        this.channels.push(chan);
+        return chan;
+      }
+      /**
+       * @param {Message<Record<string, any>>} data
+       */
+      push(data) {
+        if (this.hasLogger()) {
+          let { topic, event, payload, ref, join_ref } = data;
+          this.log("push", `${topic} ${event} (${join_ref}, ${ref})`, payload);
+        }
+        if (this.isConnected()) {
+          this.encode(data, (result) => this.conn.send(result));
+        } else {
+          this.sendBuffer.push(() => this.encode(data, (result) => this.conn.send(result)));
+        }
+      }
+      /**
+       * Return the next message ref, accounting for overflows
+       * @returns {string}
+       */
+      makeRef() {
+        let newRef = this.ref + 1;
+        if (newRef === this.ref) {
+          this.ref = 0;
+        } else {
+          this.ref = newRef;
+        }
+        return this.ref.toString();
+      }
+      sendHeartbeat() {
+        if (!this.isConnected()) {
+          try {
+            this.heartbeatCallback("disconnected");
+          } catch (e) {
+            this.log("error", "error in heartbeat callback", e);
+          }
+          return;
+        }
+        if (this.pendingHeartbeatRef) {
+          this.heartbeatTimeout();
+          return;
+        }
+        this.pendingHeartbeatRef = this.makeRef();
+        this.heartbeatSentAt = Date.now();
+        this.push({ topic: "phoenix", event: "heartbeat", payload: {}, ref: this.pendingHeartbeatRef });
+        try {
+          this.heartbeatCallback("sent");
+        } catch (e) {
+          this.log("error", "error in heartbeat callback", e);
+        }
+        this.heartbeatTimeoutTimer = setTimeout(() => this.heartbeatTimeout(), this.heartbeatIntervalMs);
+      }
+      flushSendBuffer() {
+        if (this.isConnected() && this.sendBuffer.length > 0) {
+          this.sendBuffer.forEach((callback) => callback());
+          this.sendBuffer = [];
+        }
+      }
+      /**
+      * @param {MessageEvent<any>} rawMessage
+      */
+      onConnMessage(rawMessage) {
+        this.decode(rawMessage.data, (msg) => {
+          let { topic, event, payload, ref, join_ref } = msg;
+          if (ref && ref === this.pendingHeartbeatRef) {
+            const latency = this.heartbeatSentAt ? Date.now() - this.heartbeatSentAt : void 0;
+            this.clearHeartbeats();
+            try {
+              this.heartbeatCallback(payload.status === "ok" ? "ok" : "error", latency);
+            } catch (e) {
+              this.log("error", "error in heartbeat callback", e);
+            }
+            this.pendingHeartbeatRef = null;
+            this.heartbeatSentAt = null;
+            if (this.autoSendHeartbeat) {
+              this.heartbeatTimer = setTimeout(() => this.sendHeartbeat(), this.heartbeatIntervalMs);
+            }
+          }
+          if (this.hasLogger()) this.log("receive", `${payload.status || ""} ${topic} ${event} ${ref && "(" + ref + ")" || ""}`.trim(), payload);
+          for (let i = 0; i < this.channels.length; i++) {
+            const channel = this.channels[i];
+            if (!channel.isMember(topic, event, payload, join_ref)) {
+              continue;
+            }
+            channel.trigger(event, payload, ref, join_ref);
+          }
+          this.triggerStateCallbacks("message", msg);
+        });
+      }
+      /**
+       * @private
+       * @template {keyof SocketStateChangeCallbacks} K
+       * @param {K} event
+       * @param {...Parameters<SocketStateChangeCallbacks[K][number][1]>} args
+       * @returns {void}
+       */
+      triggerStateCallbacks(event, ...args) {
+        try {
+          this.stateChangeCallbacks[event].forEach(([_, callback]) => {
+            try {
+              callback(...args);
+            } catch (e) {
+              this.log("error", `error in ${event} callback`, e);
+            }
+          });
+        } catch (e) {
+          this.log("error", `error triggering ${event} callbacks`, e);
+        }
+      }
+      leaveOpenTopic(topic) {
+        let dupChannel = this.channels.find((c) => c.topic === topic && (c.isJoined() || c.isJoining()));
+        if (dupChannel) {
+          if (this.hasLogger()) this.log("transport", `leaving duplicate topic "${topic}"`);
+          dupChannel.leave();
+        }
+      }
+    };
+  }
+});
+
+// node_modules/@supabase/realtime-js/dist/main/phoenix/presenceAdapter.js
+var require_presenceAdapter = __commonJS({
+  "node_modules/@supabase/realtime-js/dist/main/phoenix/presenceAdapter.js"(exports) {
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    var phoenix_1 = require_phoenix_cjs();
+    var PresenceAdapter = class _PresenceAdapter {
+      constructor(channel, opts) {
+        const phoenixOptions = phoenixPresenceOptions(opts);
+        this.presence = new phoenix_1.Presence(channel.getChannel(), phoenixOptions);
+        this.presence.onJoin((key, currentPresence, newPresence) => {
+          const onJoinPayload = _PresenceAdapter.onJoinPayload(key, currentPresence, newPresence);
+          channel.getChannel().trigger("presence", onJoinPayload);
+        });
+        this.presence.onLeave((key, currentPresence, leftPresence) => {
+          const onLeavePayload = _PresenceAdapter.onLeavePayload(key, currentPresence, leftPresence);
+          channel.getChannel().trigger("presence", onLeavePayload);
+        });
+        this.presence.onSync(() => {
+          channel.getChannel().trigger("presence", { event: "sync" });
+        });
+      }
+      get state() {
+        return _PresenceAdapter.transformState(this.presence.state);
+      }
+      /**
+       * @private
+       * Remove 'metas' key
+       * Change 'phx_ref' to 'presence_ref'
+       * Remove 'phx_ref' and 'phx_ref_prev'
+       *
+       * @example Transform state
+       * // returns {
+       *  abc123: [
+       *    { presence_ref: '2', user_id: 1 },
+       *    { presence_ref: '3', user_id: 2 }
+       *  ]
+       * }
+       * RealtimePresence.transformState({
+       *  abc123: {
+       *    metas: [
+       *      { phx_ref: '2', phx_ref_prev: '1' user_id: 1 },
+       *      { phx_ref: '3', user_id: 2 }
+       *    ]
+       *  }
+       * })
+       *
+       */
+      static transformState(state2) {
+        state2 = cloneState(state2);
+        return Object.getOwnPropertyNames(state2).reduce((newState, key) => {
+          const presences = state2[key];
+          newState[key] = transformState(presences);
+          return newState;
+        }, {});
+      }
+      static onJoinPayload(key, currentPresence, newPresence) {
+        const currentPresences = parseCurrentPresences(currentPresence);
+        const newPresences = transformState(newPresence);
+        return {
+          event: "join",
+          key,
+          currentPresences,
+          newPresences
+        };
+      }
+      static onLeavePayload(key, currentPresence, leftPresence) {
+        const currentPresences = parseCurrentPresences(currentPresence);
+        const leftPresences = transformState(leftPresence);
+        return {
+          event: "leave",
+          key,
+          currentPresences,
+          leftPresences
+        };
+      }
+    };
+    exports.default = PresenceAdapter;
+    function transformState(presences) {
+      return presences.metas.map((presence) => {
+        const descriptors = Object.getOwnPropertyDescriptors(presence);
+        const transformedPresence = Object.defineProperties({}, descriptors);
+        transformedPresence["presence_ref"] = transformedPresence["phx_ref"];
+        delete transformedPresence["phx_ref"];
+        delete transformedPresence["phx_ref_prev"];
+        return transformedPresence;
+      });
+    }
+    function cloneState(state2) {
+      return JSON.parse(JSON.stringify(state2));
+    }
+    function phoenixPresenceOptions(opts) {
+      return (opts === null || opts === void 0 ? void 0 : opts.events) && { events: opts.events };
+    }
+    function parseCurrentPresences(currentPresences) {
+      return (currentPresences === null || currentPresences === void 0 ? void 0 : currentPresences.metas) ? transformState(currentPresences) : [];
+    }
+  }
+});
+
+// node_modules/@supabase/realtime-js/dist/main/RealtimePresence.js
+var require_RealtimePresence = __commonJS({
+  "node_modules/@supabase/realtime-js/dist/main/RealtimePresence.js"(exports) {
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    exports.REALTIME_PRESENCE_LISTEN_EVENTS = void 0;
+    var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+    var presenceAdapter_1 = tslib_1.__importDefault(require_presenceAdapter());
+    var REALTIME_PRESENCE_LISTEN_EVENTS;
+    (function(REALTIME_PRESENCE_LISTEN_EVENTS2) {
+      REALTIME_PRESENCE_LISTEN_EVENTS2["SYNC"] = "sync";
+      REALTIME_PRESENCE_LISTEN_EVENTS2["JOIN"] = "join";
+      REALTIME_PRESENCE_LISTEN_EVENTS2["LEAVE"] = "leave";
+    })(REALTIME_PRESENCE_LISTEN_EVENTS || (exports.REALTIME_PRESENCE_LISTEN_EVENTS = REALTIME_PRESENCE_LISTEN_EVENTS = {}));
+    var RealtimePresence = class {
+      get state() {
+        return this.presenceAdapter.state;
+      }
+      /**
+       * Creates a Presence helper that keeps the local presence state in sync with the server.
+       *
+       * @param channel - The realtime channel to bind to.
+       * @param opts - Optional custom event names, e.g. `{ events: { state: 'state', diff: 'diff' } }`.
+       *
+       * @category Realtime
+       *
+       * @example Example for a presence channel
+       * ```ts
+       * const presence = new RealtimePresence(channel)
+       *
+       * channel.on('presence', ({ event, key }) => {
+       *   console.log(`Presence ${event} on ${key}`)
+       * })
+       * ```
+       */
+      constructor(channel, opts) {
+        this.channel = channel;
+        this.presenceAdapter = new presenceAdapter_1.default(this.channel.channelAdapter, opts);
+      }
+    };
+    exports.default = RealtimePresence;
+  }
+});
+
+// node_modules/@supabase/realtime-js/dist/main/lib/normalizeChannelError.js
+var require_normalizeChannelError = __commonJS({
+  "node_modules/@supabase/realtime-js/dist/main/lib/normalizeChannelError.js"(exports) {
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    exports.normalizeChannelError = normalizeChannelError;
+    function normalizeChannelError(reason) {
+      if (reason instanceof Error) {
+        return reason;
+      }
+      if (typeof reason === "string") {
+        return new Error(reason);
+      }
+      if (reason && typeof reason === "object") {
+        const obj = reason;
+        if (typeof obj.code === "number") {
+          const detail = typeof obj.reason === "string" && obj.reason ? ` (${obj.reason})` : "";
+          return new Error(`socket closed: ${obj.code}${detail}`, { cause: reason });
+        }
+        return new Error("channel error: transport failure", { cause: reason });
+      }
+      return new Error("channel error: connection lost");
+    }
+  }
+});
+
+// node_modules/@supabase/realtime-js/dist/main/phoenix/channelAdapter.js
+var require_channelAdapter = __commonJS({
+  "node_modules/@supabase/realtime-js/dist/main/phoenix/channelAdapter.js"(exports) {
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    var constants_1 = require_constants();
+    var ChannelAdapter = class {
+      constructor(socket, topic, params) {
+        const phoenixParams = phoenixChannelParams(params);
+        this.channel = socket.getSocket().channel(topic, phoenixParams);
+        this.socket = socket;
+      }
+      get state() {
+        return this.channel.state;
+      }
+      set state(state2) {
+        this.channel.state = state2;
+      }
+      get joinedOnce() {
+        return this.channel.joinedOnce;
+      }
+      get joinPush() {
+        return this.channel.joinPush;
+      }
+      get rejoinTimer() {
+        return this.channel.rejoinTimer;
+      }
+      on(event, callback) {
+        return this.channel.on(event, callback);
+      }
+      off(event, refNumber) {
+        this.channel.off(event, refNumber);
+      }
+      subscribe(timeout) {
+        return this.channel.join(timeout);
+      }
+      unsubscribe(timeout) {
+        return this.channel.leave(timeout);
+      }
+      teardown() {
+        this.channel.teardown();
+      }
+      onClose(callback) {
+        this.channel.onClose(callback);
+      }
+      onError(callback) {
+        return this.channel.onError(callback);
+      }
+      push(event, payload, timeout) {
+        let push;
+        try {
+          push = this.channel.push(event, payload, timeout);
+        } catch (error2) {
+          throw new Error(`tried to push '${event}' to '${this.channel.topic}' before joining. Use channel.subscribe() before pushing events`);
+        }
+        if (this.channel.pushBuffer.length > constants_1.MAX_PUSH_BUFFER_SIZE) {
+          const removedPush = this.channel.pushBuffer.shift();
+          removedPush.cancelTimeout();
+          this.socket.log("channel", `discarded push due to buffer overflow: ${removedPush.event}`, removedPush.payload());
+        }
+        return push;
+      }
+      updateJoinPayload(payload) {
+        const oldPayload = this.channel.joinPush.payload();
+        this.channel.joinPush.payload = () => Object.assign(Object.assign({}, oldPayload), payload);
+      }
+      canPush() {
+        return this.socket.isConnected() && this.state === constants_1.CHANNEL_STATES.joined;
+      }
+      isJoined() {
+        return this.state === constants_1.CHANNEL_STATES.joined;
+      }
+      isJoining() {
+        return this.state === constants_1.CHANNEL_STATES.joining;
+      }
+      isClosed() {
+        return this.state === constants_1.CHANNEL_STATES.closed;
+      }
+      isLeaving() {
+        return this.state === constants_1.CHANNEL_STATES.leaving;
+      }
+      updateFilterBindings(filterBindings) {
+        this.channel.filterBindings = filterBindings;
+      }
+      updatePayloadTransform(callback) {
+        this.channel.onMessage = callback;
+      }
+      /**
+       * @internal
+       */
+      getChannel() {
+        return this.channel;
+      }
+    };
+    exports.default = ChannelAdapter;
+    function phoenixChannelParams(options) {
+      return {
+        config: Object.assign({
+          broadcast: { ack: false, self: false },
+          presence: { key: "", enabled: false },
+          private: false
+        }, options.config)
+      };
+    }
+  }
+});
+
+// node_modules/@supabase/realtime-js/dist/main/RealtimePostgresFilterBuilder.js
+var require_RealtimePostgresFilterBuilder = __commonJS({
+  "node_modules/@supabase/realtime-js/dist/main/RealtimePostgresFilterBuilder.js"(exports) {
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    exports.postgresChangesFilter = exports.RealtimePostgresFilterBuilder = void 0;
+    var PostgrestReservedCharsRegexp = /[,()"\\]/;
+    var needsQuoting = (value) => PostgrestReservedCharsRegexp.test(value) || value !== value.trim();
+    var quote = (value) => `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+    var serializeScalar = (value) => {
+      const serialized = value === null ? "null" : String(value);
+      return needsQuoting(serialized) ? quote(serialized) : serialized;
+    };
+    var serializeIsValue = (value) => value === null ? "null" : String(value);
+    var serialize = (operator, value) => {
+      if (operator === "in") {
+        const values = Array.isArray(value) ? value : [value];
+        if (values.length === 0) {
+          throw new Error("Realtime `in` filter requires at least one value.");
+        }
+        const items = Array.from(new Set(values)).map((v) => serializeScalar(v)).join(",");
+        return `in.(${items})`;
+      }
+      if (operator === "is") {
+        return `is.${serializeIsValue(value)}`;
+      }
+      return `${operator}.${serializeScalar(value)}`;
+    };
+    var RealtimePostgresFilterBuilder = class {
+      constructor() {
+        this.filters = [];
+      }
+      add(column, operator, value, negate = false) {
+        const prefix = negate ? "not." : "";
+        this.filters.push(`${column}=${prefix}${serialize(operator, value)}`);
+        return this;
+      }
+      /** Match rows where `column` equals `value` (`column=eq.value`). */
+      eq(column, value) {
+        return this.add(column, "eq", value);
+      }
+      /** Match rows where `column` does not equal `value` (`column=neq.value`). */
+      neq(column, value) {
+        return this.add(column, "neq", value);
+      }
+      /** Match rows where `column` is greater than `value` (`column=gt.value`). */
+      gt(column, value) {
+        return this.add(column, "gt", value);
+      }
+      /** Match rows where `column` is greater than or equal to `value` (`column=gte.value`). */
+      gte(column, value) {
+        return this.add(column, "gte", value);
+      }
+      /** Match rows where `column` is less than `value` (`column=lt.value`). */
+      lt(column, value) {
+        return this.add(column, "lt", value);
+      }
+      /** Match rows where `column` is less than or equal to `value` (`column=lte.value`). */
+      lte(column, value) {
+        return this.add(column, "lte", value);
+      }
+      /**
+       * Match rows where `column` is one of `values` (`column=in.(a,b,c)`).
+       * Requires at least one value; duplicates are removed. An element containing a
+       * reserved character is double-quoted (`in.("a,b",c)`), so commas inside an
+       * element are preserved. `null` is intentionally not accepted (`IN (null)`
+       * never matches in SQL) — use `is`/`not('col','is',null)` for null checks.
+       */
+      in(column, values) {
+        return this.add(column, "in", values);
+      }
+      /** Match rows where `column` matches the case-sensitive `pattern` (`column=like.pattern`). */
+      like(column, pattern) {
+        return this.add(column, "like", pattern);
+      }
+      /** Match rows where `column` matches the case-insensitive `pattern` (`column=ilike.pattern`). */
+      ilike(column, pattern) {
+        return this.add(column, "ilike", pattern);
+      }
+      /** Match rows where `column` matches the POSIX regex `pattern` (`column=match.pattern`). */
+      match(column, pattern) {
+        return this.add(column, "match", pattern);
+      }
+      /** Match rows where `column` matches the case-insensitive POSIX regex `pattern` (`column=imatch.pattern`). */
+      imatch(column, pattern) {
+        return this.add(column, "imatch", pattern);
+      }
+      /**
+       * Match rows where `column` `IS` the given value (`column=is.null`).
+       * Accepts `null`, a boolean, or the keywords `'null' | 'true' | 'false' | 'unknown'`.
+       */
+      is(column, value) {
+        return this.add(column, "is", value);
+      }
+      /** Match rows where `column` is distinct from `value` (`column=isdistinct.value`). NULL-safe inequality. */
+      isDistinct(column, value) {
+        return this.add(column, "isdistinct", value);
+      }
+      not(column, operator, value) {
+        return this.add(column, operator, value, true);
+      }
+      /**
+       * Serialize all conditions into the comma-separated (AND) filter string.
+       *
+       * Conditions are joined by commas, which the server applies as `AND`. A scalar
+       * value (or single `in` element) that contains a reserved character — `,`,
+       * `(`, `)`, `"`, `\` — or surrounding whitespace is double-quoted and escaped
+       * the way PostgREST does, so commas inside a value are preserved rather than
+       * read as a condition boundary.
+       */
+      build() {
+        return this.filters.join(",");
+      }
+      /** Alias for {@link build}; lets the builder be used wherever a string is expected. */
+      toString() {
+        return this.build();
+      }
+    };
+    exports.RealtimePostgresFilterBuilder = RealtimePostgresFilterBuilder;
+    var postgresChangesFilter = () => new RealtimePostgresFilterBuilder();
+    exports.postgresChangesFilter = postgresChangesFilter;
+  }
+});
+
+// node_modules/@supabase/realtime-js/dist/main/RealtimeChannel.js
+var require_RealtimeChannel = __commonJS({
+  "node_modules/@supabase/realtime-js/dist/main/RealtimeChannel.js"(exports) {
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    exports.REALTIME_CHANNEL_STATES = exports.REALTIME_SUBSCRIBE_STATES = exports.REALTIME_LISTEN_TYPES = exports.REALTIME_POSTGRES_CHANGES_LISTEN_EVENT = exports.postgresChangesFilter = exports.RealtimePostgresFilterBuilder = void 0;
+    var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+    var constants_1 = require_constants();
+    var RealtimePresence_1 = tslib_1.__importDefault(require_RealtimePresence());
+    var Transformers = tslib_1.__importStar(require_transformers());
+    var transformers_1 = require_transformers();
+    var normalizeChannelError_1 = require_normalizeChannelError();
+    var channelAdapter_1 = tslib_1.__importDefault(require_channelAdapter());
+    var RealtimePostgresFilterBuilder_1 = require_RealtimePostgresFilterBuilder();
+    var RealtimePostgresFilterBuilder_2 = require_RealtimePostgresFilterBuilder();
+    Object.defineProperty(exports, "RealtimePostgresFilterBuilder", { enumerable: true, get: function() {
+      return RealtimePostgresFilterBuilder_2.RealtimePostgresFilterBuilder;
+    } });
+    Object.defineProperty(exports, "postgresChangesFilter", { enumerable: true, get: function() {
+      return RealtimePostgresFilterBuilder_2.postgresChangesFilter;
+    } });
+    var REALTIME_POSTGRES_CHANGES_LISTEN_EVENT;
+    (function(REALTIME_POSTGRES_CHANGES_LISTEN_EVENT2) {
+      REALTIME_POSTGRES_CHANGES_LISTEN_EVENT2["ALL"] = "*";
+      REALTIME_POSTGRES_CHANGES_LISTEN_EVENT2["INSERT"] = "INSERT";
+      REALTIME_POSTGRES_CHANGES_LISTEN_EVENT2["UPDATE"] = "UPDATE";
+      REALTIME_POSTGRES_CHANGES_LISTEN_EVENT2["DELETE"] = "DELETE";
+    })(REALTIME_POSTGRES_CHANGES_LISTEN_EVENT || (exports.REALTIME_POSTGRES_CHANGES_LISTEN_EVENT = REALTIME_POSTGRES_CHANGES_LISTEN_EVENT = {}));
+    var REALTIME_LISTEN_TYPES;
+    (function(REALTIME_LISTEN_TYPES2) {
+      REALTIME_LISTEN_TYPES2["BROADCAST"] = "broadcast";
+      REALTIME_LISTEN_TYPES2["PRESENCE"] = "presence";
+      REALTIME_LISTEN_TYPES2["POSTGRES_CHANGES"] = "postgres_changes";
+      REALTIME_LISTEN_TYPES2["SYSTEM"] = "system";
+    })(REALTIME_LISTEN_TYPES || (exports.REALTIME_LISTEN_TYPES = REALTIME_LISTEN_TYPES = {}));
+    var REALTIME_SUBSCRIBE_STATES;
+    (function(REALTIME_SUBSCRIBE_STATES2) {
+      REALTIME_SUBSCRIBE_STATES2["SUBSCRIBED"] = "SUBSCRIBED";
+      REALTIME_SUBSCRIBE_STATES2["TIMED_OUT"] = "TIMED_OUT";
+      REALTIME_SUBSCRIBE_STATES2["CLOSED"] = "CLOSED";
+      REALTIME_SUBSCRIBE_STATES2["CHANNEL_ERROR"] = "CHANNEL_ERROR";
+    })(REALTIME_SUBSCRIBE_STATES || (exports.REALTIME_SUBSCRIBE_STATES = REALTIME_SUBSCRIBE_STATES = {}));
+    exports.REALTIME_CHANNEL_STATES = constants_1.CHANNEL_STATES;
+    var RealtimeChannel = class _RealtimeChannel {
+      get state() {
+        return this.channelAdapter.state;
+      }
+      set state(state2) {
+        this.channelAdapter.state = state2;
+      }
+      get joinedOnce() {
+        return this.channelAdapter.joinedOnce;
+      }
+      get timeout() {
+        return this.socket.timeout;
+      }
+      get joinPush() {
+        return this.channelAdapter.joinPush;
+      }
+      get rejoinTimer() {
+        return this.channelAdapter.rejoinTimer;
+      }
+      /**
+       * Creates a channel that can broadcast messages, sync presence, and listen to Postgres changes.
+       *
+       * The topic determines which realtime stream you are subscribing to. Config options let you
+       * enable acknowledgement for broadcasts, presence tracking, or private channels.
+       *
+       * @category Realtime
+       *
+       * @example Using supabase-js (recommended)
+       * ```ts
+       * import { createClient } from '@supabase/supabase-js'
+       *
+       * const supabase = createClient('https://xyzcompany.supabase.co', 'your-publishable-key')
+       * const channel = supabase.channel('room1')
+       * channel
+       *   .on('broadcast', { event: 'cursor-pos' }, (payload) => console.log(payload))
+       *   .subscribe()
+       * ```
+       *
+       * @example Standalone import for bundle-sensitive environments
+       * ```ts
+       * import RealtimeClient from '@supabase/realtime-js'
+       *
+       * const client = new RealtimeClient('https://xyzcompany.supabase.co/realtime/v1', {
+       *   params: { apikey: 'your-publishable-key' },
+       * })
+       * const channel = new RealtimeChannel('realtime:public:messages', { config: {} }, client)
+       * ```
+       */
+      constructor(topic, params = { config: {} }, socket) {
+        var _a3, _b;
+        this.topic = topic;
+        this.params = params;
+        this.socket = socket;
+        this.bindings = {};
+        this.subTopic = topic.replace(/^realtime:/i, "");
+        this.params.config = Object.assign({
+          broadcast: { ack: false, self: false },
+          presence: { key: "", enabled: false },
+          private: false
+        }, params.config);
+        this.channelAdapter = new channelAdapter_1.default(this.socket.socketAdapter, topic, this.params);
+        this.presence = new RealtimePresence_1.default(this);
+        this._onClose(() => {
+          this.socket._remove(this);
+        });
+        this._updateFilterTransform();
+        this.broadcastEndpointURL = (0, transformers_1.httpEndpointURL)(this.socket.socketAdapter.endPointURL());
+        this.private = this.params.config.private || false;
+        if (!this.private && ((_b = (_a3 = this.params.config) === null || _a3 === void 0 ? void 0 : _a3.broadcast) === null || _b === void 0 ? void 0 : _b.replay)) {
+          throw new Error(`tried to use replay on public channel '${this.topic}'. It must be a private channel.`);
+        }
+      }
+      /**
+       * Subscribe registers your client with the server.
+       *
+       * The optional `callback` receives a `status` and, on failure, an `err` argument.
+       * Log the full `err` so its `cause`, `name`, and any structured fields aren't hidden
+       * behind `err.message`.
+       *
+       * @category Realtime
+       *
+       * @example Handling errors
+       * ```js
+       * supabase.channel('room1').subscribe((status, err) => {
+       *   if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+       *     // Log the full error: its `cause` often holds the underlying reason.
+       *     console.error(status, err)
+       *   }
+       * })
+       * ```
+       */
+      subscribe(callback, timeout = this.timeout) {
+        var _a3, _b, _c, _d;
+        if (!this.socket.isConnected()) {
+          this.socket.connect();
+        }
+        if (this.channelAdapter.isClosed()) {
+          const { config: { broadcast, presence, private: isPrivate, postgres_changes_options } } = this.params;
+          const postgres_changes = (_b = (_a3 = this.bindings.postgres_changes) === null || _a3 === void 0 ? void 0 : _a3.map((r) => r.filter)) !== null && _b !== void 0 ? _b : [];
+          const presence_enabled = !!this.bindings[REALTIME_LISTEN_TYPES.PRESENCE] && this.bindings[REALTIME_LISTEN_TYPES.PRESENCE].length > 0 || ((_c = this.params.config.presence) === null || _c === void 0 ? void 0 : _c.enabled) === true;
+          const accessTokenPayload = {};
+          const config2 = Object.assign({ broadcast, presence: Object.assign(Object.assign({}, presence), { enabled: presence_enabled }), postgres_changes, private: isPrivate }, postgres_changes_options ? { postgres_changes_options } : {});
+          if (this.socket.accessTokenValue) {
+            accessTokenPayload.access_token = this.socket.accessTokenValue;
+          }
+          this._onError((reason) => {
+            callback === null || callback === void 0 ? void 0 : callback(REALTIME_SUBSCRIBE_STATES.CHANNEL_ERROR, (0, normalizeChannelError_1.normalizeChannelError)(reason));
+          });
+          this._onClose(() => callback === null || callback === void 0 ? void 0 : callback(REALTIME_SUBSCRIBE_STATES.CLOSED));
+          this.updateJoinPayload(Object.assign({ config: config2 }, accessTokenPayload));
+          this._updateFilterMessage();
+          const joinTimeout = (postgres_changes_options === null || postgres_changes_options === void 0 ? void 0 : postgres_changes_options.wait) && postgres_changes.length > 0 ? Math.max(timeout, ((_d = postgres_changes_options.timeout) !== null && _d !== void 0 ? _d : constants_1.DEFAULT_POSTGRES_CHANGES_WAIT_TIMEOUT) + constants_1.POSTGRES_CHANGES_WAIT_ERROR_GRACE) : timeout;
+          this.channelAdapter.subscribe(joinTimeout).receive("ok", async ({ postgres_changes: postgres_changes2 }) => {
+            if (!this.socket._isManualToken()) {
+              this.socket.setAuth();
+            }
+            if (postgres_changes2 === void 0) {
+              callback === null || callback === void 0 ? void 0 : callback(REALTIME_SUBSCRIBE_STATES.SUBSCRIBED);
+              return;
+            }
+            this._updatePostgresBindings(postgres_changes2, callback);
+          }).receive("error", (error2) => {
+            this.state = constants_1.CHANNEL_STATES.errored;
+            const message = Object.values(error2).join(", ") || "error";
+            callback === null || callback === void 0 ? void 0 : callback(REALTIME_SUBSCRIBE_STATES.CHANNEL_ERROR, new Error(message, { cause: error2 }));
+          }).receive("timeout", () => {
+            callback === null || callback === void 0 ? void 0 : callback(REALTIME_SUBSCRIBE_STATES.TIMED_OUT);
+          });
+        }
+        return this;
+      }
+      _updatePostgresBindings(postgres_changes, callback) {
+        var _a3;
+        const clientPostgresBindings = this.bindings.postgres_changes;
+        const bindingsLen = (_a3 = clientPostgresBindings === null || clientPostgresBindings === void 0 ? void 0 : clientPostgresBindings.length) !== null && _a3 !== void 0 ? _a3 : 0;
+        const newPostgresBindings = [];
+        for (let i = 0; i < bindingsLen; i++) {
+          const clientPostgresBinding = clientPostgresBindings[i];
+          const { filter: { event, schema, table, filter } } = clientPostgresBinding;
+          const serverPostgresFilter = postgres_changes && postgres_changes[i];
+          if (serverPostgresFilter && serverPostgresFilter.event === event && _RealtimeChannel.isFilterValueEqual(serverPostgresFilter.schema, schema) && _RealtimeChannel.isFilterValueEqual(serverPostgresFilter.table, table) && _RealtimeChannel.isFilterValueEqual(serverPostgresFilter.filter, filter)) {
+            newPostgresBindings.push(Object.assign(Object.assign({}, clientPostgresBinding), { id: serverPostgresFilter.id }));
+          } else {
+            this.unsubscribe();
+            this.state = constants_1.CHANNEL_STATES.errored;
+            callback === null || callback === void 0 ? void 0 : callback(REALTIME_SUBSCRIBE_STATES.CHANNEL_ERROR, new Error("mismatch between server and client bindings for postgres changes"));
+            return;
+          }
+        }
+        this.bindings.postgres_changes = newPostgresBindings;
+        if (this.state != constants_1.CHANNEL_STATES.errored && callback) {
+          callback(REALTIME_SUBSCRIBE_STATES.SUBSCRIBED);
+        }
+      }
+      /**
+       * Returns the current presence state for this channel.
+       *
+       * The shape is a map keyed by presence key (for example a user id) where each entry contains the
+       * tracked metadata for that user.
+       *
+       * @category Realtime
+       */
+      presenceState() {
+        return this.presence.state;
+      }
+      /**
+       * Sends the supplied payload to the presence tracker so other subscribers can see that this
+       * client is online. Use `untrack` to stop broadcasting presence for the same key.
+       *
+       * Tracking makes this client visible to other subscribers immediately, regardless of this
+       * channel's `config.presence.enabled` setting or whether it has a `presence` listener — that
+       * flag only affects whether *this* client receives presence updates from others (and, on
+       * RLS-protected channels, whether it's authorized to do so).
+       *
+       * @category Realtime
+       */
+      async track(payload, opts = {}) {
+        return await this.send({
+          type: "presence",
+          event: "track",
+          payload
+        }, opts);
+      }
+      /**
+       * Removes the current presence state for this client.
+       *
+       * @category Realtime
+       */
+      async untrack(opts = {}) {
+        return await this.send({
+          type: "presence",
+          event: "untrack"
+        }, opts);
+      }
+      /**
+       * Listen to realtime events on this channel.
+       * @category Realtime
+       *
+       * @remarks
+       * - By default, Broadcast and Presence are enabled for all projects.
+       * - By default, listening to database changes is disabled for new projects due to database performance and security concerns. You can turn it on by managing Realtime's [replication](/docs/guides/api#realtime-api-overview).
+       * - You can receive the "previous" data for updates and deletes by setting the table's `REPLICA IDENTITY` to `FULL` (e.g., `ALTER TABLE your_table REPLICA IDENTITY FULL;`).
+       * - Row level security is not applied to delete statements. When RLS is enabled and replica identity is set to full, only the primary key is sent to clients.
+       *
+       * @example Listen to broadcast messages
+       * ```js
+       * const channel = supabase.channel("room1")
+       *
+       * channel.on("broadcast", { event: "cursor-pos" }, (payload) => {
+       *   console.log("Cursor position received!", payload);
+       * }).subscribe((status) => {
+       *   if (status === "SUBSCRIBED") {
+       *     channel.send({
+       *       type: "broadcast",
+       *       event: "cursor-pos",
+       *       payload: { x: Math.random(), y: Math.random() },
+       *     });
+       *   }
+       * });
+       * ```
+       *
+       * @example Listen to presence sync
+       * ```js
+       * const channel = supabase.channel('room1')
+       * channel
+       *   .on('presence', { event: 'sync' }, () => {
+       *     console.log('Synced presence state: ', channel.presenceState())
+       *   })
+       *   .subscribe(async (status) => {
+       *     if (status === 'SUBSCRIBED') {
+       *       await channel.track({ online_at: new Date().toISOString() })
+       *     }
+       *   })
+       * ```
+       *
+       * @example Listen to presence join
+       * ```js
+       * const channel = supabase.channel('room1')
+       * channel
+       *   .on('presence', { event: 'join' }, ({ newPresences }) => {
+       *     console.log('Newly joined presences: ', newPresences)
+       *   })
+       *   .subscribe(async (status) => {
+       *     if (status === 'SUBSCRIBED') {
+       *       await channel.track({ online_at: new Date().toISOString() })
+       *     }
+       *   })
+       * ```
+       *
+       * @example Listen to presence leave
+       * ```js
+       * const channel = supabase.channel('room1')
+       * channel
+       *   .on('presence', { event: 'leave' }, ({ leftPresences }) => {
+       *     console.log('Newly left presences: ', leftPresences)
+       *   })
+       *   .subscribe(async (status) => {
+       *     if (status === 'SUBSCRIBED') {
+       *       await channel.track({ online_at: new Date().toISOString() })
+       *       await channel.untrack()
+       *     }
+       *   })
+       * ```
+       *
+       * Registering the same `postgres_changes` filter more than once on a channel is a no-op: the
+       * duplicate is ignored and an error is logged, since the server only ever creates one
+       * subscription per distinct filter.
+       *
+       * @example Listen to all database changes
+       * ```js
+       * supabase
+       *   .channel('room1')
+       *   .on('postgres_changes', { event: '*', schema: '*' }, payload => {
+       *     console.log('Change received!', payload)
+       *   })
+       *   .subscribe()
+       * ```
+       *
+       * @example Listen to a specific table
+       * ```js
+       * supabase
+       *   .channel('room1')
+       *   .on('postgres_changes', { event: '*', schema: 'public', table: 'countries' }, payload => {
+       *     console.log('Change received!', payload)
+       *   })
+       *   .subscribe()
+       * ```
+       *
+       * @example Listen to inserts
+       * ```js
+       * supabase
+       *   .channel('room1')
+       *   .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'countries' }, payload => {
+       *     console.log('Change received!', payload)
+       *   })
+       *   .subscribe()
+       * ```
+       *
+       * @exampleDescription Listen to updates
+       * By default, Supabase will send only the updated record. If you want to receive the previous values as well you can
+       * enable full replication for the table you are listening to:
+       *
+       * ```sql
+       * alter table "your_table" replica identity full;
+       * ```
+       *
+       * @example Listen to updates
+       * ```js
+       * supabase
+       *   .channel('room1')
+       *   .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'countries' }, payload => {
+       *     console.log('Change received!', payload)
+       *   })
+       *   .subscribe()
+       * ```
+       *
+       * @exampleDescription Listen to deletes
+       * By default, Supabase does not send deleted records. If you want to receive the deleted record you can
+       * enable full replication for the table you are listening to:
+       *
+       * ```sql
+       * alter table "your_table" replica identity full;
+       * ```
+       *
+       * @example Listen to deletes
+       * ```js
+       * supabase
+       *   .channel('room1')
+       *   .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'countries' }, payload => {
+       *     console.log('Change received!', payload)
+       *   })
+       *   .subscribe()
+       * ```
+       *
+       * @exampleDescription Listen to multiple events
+       * You can chain listeners if you want to listen to multiple events for each table.
+       *
+       * @example Listen to multiple events
+       * ```js
+       * supabase
+       *   .channel('room1')
+       *   .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'countries' }, handleRecordInserted)
+       *   .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'countries' }, handleRecordDeleted)
+       *   .subscribe()
+       * ```
+       *
+       * @exampleDescription Listen to row level changes
+       * You can listen to individual rows using the format `{table}:{col}=eq.{val}` - where `{col}` is the column name, and `{val}` is the value which you want to match.
+       *
+       * @example Listen to row level changes
+       * ```js
+       * supabase
+       *   .channel('room1')
+       *   .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'countries', filter: 'id=eq.200' }, handleRecordUpdated)
+       *   .subscribe()
+       * ```
+       */
+      on(type, filter, callback) {
+        const stateCheck = this.channelAdapter.isJoined() || this.channelAdapter.isJoining();
+        const typeCheck = type === REALTIME_LISTEN_TYPES.PRESENCE || type === REALTIME_LISTEN_TYPES.POSTGRES_CHANGES;
+        if (stateCheck && typeCheck) {
+          this.socket.log("channel", `cannot add \`${type}\` callbacks for ${this.topic} after \`subscribe()\`.`);
+          throw new Error(`cannot add \`${type}\` callbacks for ${this.topic} after \`subscribe()\`.`);
+        }
+        return this._on(type, filter, callback);
+      }
+      /**
+       * Sends a broadcast message explicitly via REST API.
+       *
+       * This method always uses the REST API endpoint regardless of WebSocket connection state.
+       * Useful when you want to guarantee REST delivery or when gradually migrating from implicit REST fallback.
+       *
+       * Payloads that are `ArrayBuffer` or `ArrayBufferView` (e.g. `Uint8Array`) are sent as
+       * `application/octet-stream`; all other payloads are JSON-encoded.
+       *
+       * @param event The name of the broadcast event
+       * @param payload Payload to be sent (required)
+       * @param opts Options including timeout and persist
+       * @returns Promise resolving to object with success status, and error details if failed
+       *
+       * @category Realtime
+       */
+      async httpSend(event, payload, opts = {}) {
+        var _a3;
+        if (payload === void 0 || payload === null) {
+          return Promise.reject(new Error("Payload is required for httpSend()"));
+        }
+        const isBinary = payload instanceof ArrayBuffer || ArrayBuffer.isView(payload);
+        const headers = {
+          apikey: this.socket.apiKey ? this.socket.apiKey : "",
+          "Content-Type": isBinary ? "application/octet-stream" : "application/json"
+        };
+        if (this.socket.accessTokenValue) {
+          headers["Authorization"] = `Bearer ${this.socket.accessTokenValue}`;
+        }
+        const url = new URL(this.broadcastEndpointURL);
+        url.pathname += `/${encodeURIComponent(this.subTopic)}/events/${encodeURIComponent(event)}`;
+        if (this.private) {
+          url.searchParams.set("private", "true");
+        }
+        if (opts.persist) {
+          if (!this.private) {
+            return Promise.reject(new Error("Realtime httpSend() cannot store a message on a public channel."));
+          }
+          const ttl = typeof opts.persist === "object" ? opts.persist.ttl : void 0;
+          if (ttl === void 0) {
+            url.searchParams.set("persist", "true");
+          } else {
+            url.searchParams.set("persist[ttl]", String(ttl));
+          }
+        }
+        const options = {
+          method: "POST",
+          headers,
+          body: isBinary ? payload : JSON.stringify(payload)
+        };
+        const response = await this._fetchWithTimeout(url.toString(), options, (_a3 = opts.timeout) !== null && _a3 !== void 0 ? _a3 : this.timeout);
+        if (response.status === 202) {
+          return { success: true };
+        }
+        if (response.status === 404) {
+          return Promise.reject(new Error("httpSend() requires Realtime server v2.97.0 or newer; the endpoint returned 404. Update your Supabase CLI to a recent version, or upgrade the Realtime server in your self-hosted setup. See https://github.com/supabase/supabase-js/blob/master/packages/core/realtime-js/migrations/httpsend-server-version.md"));
+        }
+        let errorMessage = response.statusText;
+        try {
+          const errorBody = await response.json();
+          errorMessage = errorBody.error || errorBody.message || errorMessage;
+        } catch (_b) {
+        }
+        return Promise.reject(new Error(errorMessage));
+      }
+      /**
+       * Sends a message into the channel.
+       *
+       * @param args Arguments to send to channel
+       * @param args.type The type of event to send
+       * @param args.event The name of the event being sent
+       * @param args.payload Payload to be sent
+       * @param args.persist Stores the broadcast for replay on a private channel
+       * @param opts Options to be used during the send process
+       *
+       * @category Realtime
+       *
+       * @remarks
+       * - When using REST you don't need to subscribe to the channel
+       * - REST calls are only available from 2.37.0 onwards
+       * - If you create a channel only to send a REST broadcast, remove it from
+       *   the client when the send completes
+       *
+       * @example Send a message via websocket
+       * ```js
+       * const channel = supabase.channel('room1')
+       *
+       * channel.subscribe((status) => {
+       *   if (status === 'SUBSCRIBED') {
+       *     channel.send({
+       *       type: 'broadcast',
+       *       event: 'cursor-pos',
+       *       payload: { x: Math.random(), y: Math.random() },
+       *     })
+       *   }
+       * })
+       * ```
+       *
+       * @exampleResponse Send a message via websocket
+       * ```js
+       * ok | timed out | error
+       * ```
+       *
+       * @example Send a message via REST
+       * ```js
+       * const channel = supabase.channel('room1')
+       *
+       * try {
+       *   await channel.httpSend('cursor-pos', { x: Math.random(), y: Math.random() })
+       * } finally {
+       *   await supabase.removeChannel(channel)
+       * }
+       * ```
+       */
+      async send(args, opts = {}) {
+        var _a3, _b;
+        if (args.type === "broadcast" && args.persist && (!this.private || this.socket.vsn === constants_1.VSN_1_0_0)) {
+          const persistError = this.private ? "Realtime send() cannot store a message with protocol 1.0.0. Use httpSend() or connect with vsn 2.0.0." : "Realtime send() cannot store a message on a public channel.";
+          if (this.socket.hasLogger()) {
+            this.socket.log("channel", persistError);
+          } else {
+            console.error(persistError);
+          }
+          return "error";
+        }
+        if (!this.channelAdapter.canPush() && args.type === "broadcast") {
+          const fallbackWarning = "Realtime send() is automatically falling back to REST API. This behavior will be deprecated in the future. Please use httpSend() explicitly for REST delivery.";
+          if (this.socket.hasLogger()) {
+            this.socket.log("channel", fallbackWarning);
+          } else {
+            console.warn(fallbackWarning);
+          }
+          const { event, payload: endpoint_payload } = args;
+          if (args.persist) {
+            const persistError = "Realtime send() fell back to REST and cannot store this message. The batch endpoint does not support persistence. Use httpSend() or send after the channel is connected and subscribed.";
+            if (this.socket.hasLogger()) {
+              this.socket.log("channel", persistError);
+            } else {
+              console.error(persistError);
+            }
+            return "error";
+          }
+          const headers = {
+            apikey: this.socket.apiKey ? this.socket.apiKey : "",
+            "Content-Type": "application/json"
+          };
+          if (this.socket.accessTokenValue) {
+            headers["Authorization"] = `Bearer ${this.socket.accessTokenValue}`;
+          }
+          const options = {
+            method: "POST",
+            headers,
+            body: JSON.stringify({
+              messages: [
+                {
+                  topic: this.subTopic,
+                  event,
+                  payload: endpoint_payload,
+                  private: this.private
+                }
+              ]
+            })
+          };
+          try {
+            const response = await this._fetchWithTimeout(this.broadcastEndpointURL, options, (_a3 = opts.timeout) !== null && _a3 !== void 0 ? _a3 : this.timeout);
+            await ((_b = response.body) === null || _b === void 0 ? void 0 : _b.cancel());
+            return response.ok ? "ok" : "error";
+          } catch (error2) {
+            if (error2 instanceof Error && error2.name === "AbortError") {
+              return "timed out";
+            } else {
+              return "error";
+            }
+          }
+        } else {
+          return new Promise((resolve3) => {
+            var _a4, _b2, _c;
+            const push = this.channelAdapter.push(args.type, args, opts.timeout || this.timeout);
+            if (args.type === "broadcast" && !((_c = (_b2 = (_a4 = this.params) === null || _a4 === void 0 ? void 0 : _a4.config) === null || _b2 === void 0 ? void 0 : _b2.broadcast) === null || _c === void 0 ? void 0 : _c.ack)) {
+              resolve3("ok");
+            }
+            push.receive("ok", () => resolve3("ok"));
+            push.receive("error", (response) => resolve3(args.persist && typeof (response === null || response === void 0 ? void 0 : response.error) === "string" ? response.error : "error"));
+            push.receive("timeout", () => resolve3("timed out"));
+          });
+        }
+      }
+      /**
+       * Updates the payload that will be sent the next time the channel joins (reconnects).
+       * Useful for rotating access tokens or updating config without re-creating the channel.
+       *
+       * @category Realtime
+       */
+      updateJoinPayload(payload) {
+        this.channelAdapter.updateJoinPayload(payload);
+      }
+      /**
+       * Leaves the channel.
+       *
+       * Unsubscribes from server events, and instructs channel to terminate on server.
+       * Triggers onClose() hooks.
+       *
+       * To receive leave acknowledgements, use the a `receive` hook to bind to the server ack, ie:
+       * channel.unsubscribe().receive("ok", () => alert("left!") )
+       *
+       * @category Realtime
+       */
+      async unsubscribe(timeout = this.timeout) {
+        return new Promise((resolve3) => {
+          this.channelAdapter.unsubscribe(timeout).receive("ok", () => resolve3("ok")).receive("timeout", () => resolve3("timed out")).receive("error", () => resolve3("error"));
+        });
+      }
+      /**
+       * Destroys and stops related timers.
+       *
+       * @category Realtime
+       */
+      teardown() {
+        this.channelAdapter.teardown();
+      }
+      /** @internal */
+      async _fetchWithTimeout(url, options, timeout) {
+        const controller = new AbortController();
+        const id = setTimeout(() => controller.abort(), timeout);
+        const response = await this.socket.fetch(url, Object.assign(Object.assign({}, options), { signal: controller.signal }));
+        clearTimeout(id);
+        return response;
+      }
+      /** @internal */
+      _on(type, filter, callback) {
+        var _a3;
+        const typeLower = type.toLocaleLowerCase();
+        const filterValue = filter === null || filter === void 0 ? void 0 : filter.filter;
+        if (filterValue instanceof RealtimePostgresFilterBuilder_1.RealtimePostgresFilterBuilder || typeof filterValue === "object" && filterValue !== null && typeof filterValue.build === "function") {
+          filter = Object.assign(Object.assign({}, filter), { filter: filterValue.build() });
+        }
+        if (typeLower === REALTIME_LISTEN_TYPES.POSTGRES_CHANGES) {
+          const duplicate = (_a3 = this.bindings[typeLower]) === null || _a3 === void 0 ? void 0 : _a3.find((bind) => _RealtimeChannel.isSamePostgresFilter(bind.filter, filter));
+          if (duplicate) {
+            this.socket.log("error", `duplicate \`postgres_changes\` binding for ${this.topic} ignored`, filter);
+            return this;
+          }
+        }
+        const ref = this.channelAdapter.on(type, callback);
+        const binding = {
+          type: typeLower,
+          filter,
+          callback,
+          ref
+        };
+        if (this.bindings[typeLower]) {
+          this.bindings[typeLower].push(binding);
+        } else {
+          this.bindings[typeLower] = [binding];
+        }
+        this._updateFilterMessage();
+        return this;
+      }
+      /**
+       * Registers a callback that will be executed when the channel closes.
+       *
+       * @internal
+       */
+      _onClose(callback) {
+        this.channelAdapter.onClose(callback);
+      }
+      /**
+       * Registers a callback that will be executed when the channel encounteres an error.
+       *
+       * @internal
+       */
+      _onError(callback) {
+        this.channelAdapter.onError(callback);
+      }
+      /** @internal */
+      _updateFilterMessage() {
+        this.channelAdapter.updateFilterBindings((binding, payload, ref) => {
+          var _a3, _b, _c, _d, _e, _f, _g;
+          const typeLower = binding.event.toLocaleLowerCase();
+          if (this._notThisChannelEvent(typeLower, ref)) {
+            return false;
+          }
+          const bind = (_a3 = this.bindings[typeLower]) === null || _a3 === void 0 ? void 0 : _a3.find((bind2) => bind2.ref === binding.ref);
+          if (!bind) {
+            return true;
+          }
+          if (["broadcast", "presence", "postgres_changes"].includes(typeLower)) {
+            if ("id" in bind) {
+              const bindId = bind.id;
+              const bindEvent = (_b = bind.filter) === null || _b === void 0 ? void 0 : _b.event;
+              return bindId && ((_c = payload.ids) === null || _c === void 0 ? void 0 : _c.includes(bindId)) && (bindEvent === "*" || (bindEvent === null || bindEvent === void 0 ? void 0 : bindEvent.toLocaleLowerCase()) === ((_d = payload.data) === null || _d === void 0 ? void 0 : _d.type.toLocaleLowerCase()));
+            } else {
+              const bindEvent = (_f = (_e = bind === null || bind === void 0 ? void 0 : bind.filter) === null || _e === void 0 ? void 0 : _e.event) === null || _f === void 0 ? void 0 : _f.toLocaleLowerCase();
+              return bindEvent === "*" || bindEvent === ((_g = payload === null || payload === void 0 ? void 0 : payload.event) === null || _g === void 0 ? void 0 : _g.toLocaleLowerCase());
+            }
+          } else {
+            return bind.type.toLocaleLowerCase() === typeLower;
+          }
+        });
+      }
+      /** @internal */
+      _notThisChannelEvent(event, ref) {
+        const { close, error: error2, leave, join: join6 } = constants_1.CHANNEL_EVENTS;
+        const events = [close, error2, leave, join6];
+        return ref && events.includes(event) && ref !== this.joinPush.ref;
+      }
+      /** @internal */
+      _updateFilterTransform() {
+        this.channelAdapter.updatePayloadTransform((event, payload, ref) => {
+          if (typeof payload === "object" && "ids" in payload) {
+            const postgresChanges = payload.data;
+            const { schema, table, commit_timestamp, type, errors } = postgresChanges;
+            const enrichedPayload = {
+              schema,
+              table,
+              commit_timestamp,
+              eventType: type,
+              new: {},
+              old: {},
+              errors
+            };
+            return Object.assign(Object.assign({}, enrichedPayload), this._getPayloadRecords(postgresChanges));
+          }
+          return payload;
+        });
+      }
+      copyBindings(other) {
+        if (this.joinedOnce) {
+          throw new Error("cannot copy bindings into joined channel");
+        }
+        for (const kind in other.bindings) {
+          for (const binding of other.bindings[kind]) {
+            this._on(binding.type, binding.filter, binding.callback);
+          }
+        }
+      }
+      /**
+       * Compares two optional filter values for equality.
+       * Treats undefined, null, and empty string as equivalent empty values.
+       * @internal
+       */
+      static isFilterValueEqual(serverValue, clientValue) {
+        const normalizedServer = serverValue !== null && serverValue !== void 0 ? serverValue : void 0;
+        const normalizedClient = clientValue !== null && clientValue !== void 0 ? clientValue : void 0;
+        return normalizedServer === normalizedClient;
+      }
+      /**
+       * Two `postgres_changes` filters are the same when the server would collapse them into a single
+       * subscription.
+       * @internal
+       */
+      static isSamePostgresFilter(a, b) {
+        var _a3, _b, _c, _d;
+        const selectA = (_b = (_a3 = a === null || a === void 0 ? void 0 : a.select) === null || _a3 === void 0 ? void 0 : _a3.join()) !== null && _b !== void 0 ? _b : void 0;
+        const selectB = (_d = (_c = b === null || b === void 0 ? void 0 : b.select) === null || _c === void 0 ? void 0 : _c.join()) !== null && _d !== void 0 ? _d : void 0;
+        return (a === null || a === void 0 ? void 0 : a.event) === (b === null || b === void 0 ? void 0 : b.event) && _RealtimeChannel.isFilterValueEqual(a === null || a === void 0 ? void 0 : a.schema, b === null || b === void 0 ? void 0 : b.schema) && _RealtimeChannel.isFilterValueEqual(a === null || a === void 0 ? void 0 : a.table, b === null || b === void 0 ? void 0 : b.table) && _RealtimeChannel.isFilterValueEqual(a === null || a === void 0 ? void 0 : a.filter, b === null || b === void 0 ? void 0 : b.filter) && selectA === selectB;
+      }
+      /** @internal */
+      _getPayloadRecords(payload) {
+        const records = {
+          new: {},
+          old: {}
+        };
+        if (payload.type === "INSERT" || payload.type === "UPDATE") {
+          records.new = Transformers.convertChangeData(payload.columns, payload.record);
+        }
+        if (payload.type === "UPDATE" || payload.type === "DELETE") {
+          records.old = Transformers.convertChangeData(payload.columns, payload.old_record);
+        }
+        return records;
+      }
+    };
+    exports.default = RealtimeChannel;
+  }
+});
+
+// node_modules/@supabase/realtime-js/dist/main/phoenix/socketAdapter.js
+var require_socketAdapter = __commonJS({
+  "node_modules/@supabase/realtime-js/dist/main/phoenix/socketAdapter.js"(exports) {
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    var phoenix_1 = require_phoenix_cjs();
+    var constants_1 = require_constants();
+    var SocketAdapter = class {
+      constructor(endPoint, options) {
+        this.socket = new phoenix_1.Socket(endPoint, options);
+      }
+      get timeout() {
+        return this.socket.timeout;
+      }
+      get endPoint() {
+        return this.socket.endPoint;
+      }
+      get transport() {
+        return this.socket.transport;
+      }
+      get heartbeatIntervalMs() {
+        return this.socket.heartbeatIntervalMs;
+      }
+      get heartbeatCallback() {
+        return this.socket.heartbeatCallback;
+      }
+      set heartbeatCallback(callback) {
+        this.socket.heartbeatCallback = callback;
+      }
+      get heartbeatTimer() {
+        return this.socket.heartbeatTimer;
+      }
+      get pendingHeartbeatRef() {
+        return this.socket.pendingHeartbeatRef;
+      }
+      get reconnectTimer() {
+        return this.socket.reconnectTimer;
+      }
+      get vsn() {
+        return this.socket.vsn;
+      }
+      get encode() {
+        return this.socket.encode;
+      }
+      get decode() {
+        return this.socket.decode;
+      }
+      get reconnectAfterMs() {
+        return this.socket.reconnectAfterMs;
+      }
+      get sendBuffer() {
+        return this.socket.sendBuffer;
+      }
+      get stateChangeCallbacks() {
+        return this.socket.stateChangeCallbacks;
+      }
+      connect() {
+        this.socket.connect();
+      }
+      disconnect(callback, code, reason, timeout = 1e4) {
+        return new Promise((resolve3) => {
+          setTimeout(() => resolve3("timeout"), timeout);
+          this.socket.disconnect(() => {
+            callback();
+            resolve3("ok");
+          }, code, reason);
+        });
+      }
+      push(data) {
+        this.socket.push(data);
+      }
+      log(kind, msg, data) {
+        this.socket.log(kind, msg, data);
+      }
+      hasLogger() {
+        return this.socket.hasLogger();
+      }
+      makeRef() {
+        return this.socket.makeRef();
+      }
+      onOpen(callback) {
+        this.socket.onOpen(callback);
+      }
+      onClose(callback) {
+        this.socket.onClose(callback);
+      }
+      onError(callback) {
+        this.socket.onError(callback);
+      }
+      onMessage(callback) {
+        this.socket.onMessage(callback);
+      }
+      isConnected() {
+        return this.socket.isConnected();
+      }
+      isConnecting() {
+        return this.socket.connectionState() == constants_1.CONNECTION_STATE.connecting;
+      }
+      isDisconnecting() {
+        return this.socket.connectionState() == constants_1.CONNECTION_STATE.closing;
+      }
+      connectionState() {
+        return this.socket.connectionState();
+      }
+      endPointURL() {
+        return this.socket.endPointURL();
+      }
+      sendHeartbeat() {
+        this.socket.sendHeartbeat();
+      }
+      /**
+       * @internal
+       */
+      getSocket() {
+        return this.socket;
+      }
+    };
+    exports.default = SocketAdapter;
+  }
+});
+
+// node_modules/@supabase/realtime-js/dist/main/RealtimeClient.js
+var require_RealtimeClient = __commonJS({
+  "node_modules/@supabase/realtime-js/dist/main/RealtimeClient.js"(exports) {
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+    var websocket_factory_1 = tslib_1.__importDefault(require_websocket_factory());
+    var constants_1 = require_constants();
+    var serializer_1 = tslib_1.__importDefault(require_serializer());
+    var transformers_1 = require_transformers();
+    var RealtimeChannel_1 = tslib_1.__importDefault(require_RealtimeChannel());
+    var socketAdapter_1 = tslib_1.__importDefault(require_socketAdapter());
+    var CONNECTION_TIMEOUTS = {
+      HEARTBEAT_INTERVAL: 25e3,
+      RECONNECT_DELAY: 10,
+      HEARTBEAT_TIMEOUT_FALLBACK: 100
+    };
+    var RECONNECT_INTERVALS = [1e3, 2e3, 5e3, 1e4];
+    var DEFAULT_RECONNECT_FALLBACK = 1e4;
+    function createMemorySessionStorage() {
+      const store = /* @__PURE__ */ new Map();
+      return {
+        get length() {
+          return store.size;
+        },
+        clear() {
+          store.clear();
+        },
+        getItem(key) {
+          return store.has(key) ? store.get(key) : null;
+        },
+        key(index) {
+          var _a3;
+          return (_a3 = Array.from(store.keys())[index]) !== null && _a3 !== void 0 ? _a3 : null;
+        },
+        removeItem(key) {
+          store.delete(key);
+        },
+        setItem(key, value) {
+          store.set(key, String(value));
+        }
+      };
+    }
+    function resolveSessionStorage() {
+      try {
+        if (typeof globalThis !== "undefined" && globalThis.sessionStorage) {
+          return globalThis.sessionStorage;
+        }
+      } catch (_a3) {
+      }
+      return createMemorySessionStorage();
+    }
+    var WORKER_SCRIPT = `
+  addEventListener("message", (e) => {
+    if (e.data.event === "start") {
+      setInterval(() => postMessage({ event: "keepAlive" }), e.data.interval);
+    }
+  });`;
+    var RealtimeClient2 = class {
+      get endPoint() {
+        return this.socketAdapter.endPoint;
+      }
+      get timeout() {
+        return this.socketAdapter.timeout;
+      }
+      get transport() {
+        return this.socketAdapter.transport;
+      }
+      get heartbeatCallback() {
+        return this.socketAdapter.heartbeatCallback;
+      }
+      get heartbeatIntervalMs() {
+        return this.socketAdapter.heartbeatIntervalMs;
+      }
+      get heartbeatTimer() {
+        if (this.worker) {
+          return this._workerHeartbeatTimer;
+        }
+        return this.socketAdapter.heartbeatTimer;
+      }
+      get pendingHeartbeatRef() {
+        if (this.worker) {
+          return this._pendingWorkerHeartbeatRef;
+        }
+        return this.socketAdapter.pendingHeartbeatRef;
+      }
+      get reconnectTimer() {
+        return this.socketAdapter.reconnectTimer;
+      }
+      get vsn() {
+        return this.socketAdapter.vsn;
+      }
+      get encode() {
+        return this.socketAdapter.encode;
+      }
+      get decode() {
+        return this.socketAdapter.decode;
+      }
+      get reconnectAfterMs() {
+        return this.socketAdapter.reconnectAfterMs;
+      }
+      get sendBuffer() {
+        return this.socketAdapter.sendBuffer;
+      }
+      get stateChangeCallbacks() {
+        return this.socketAdapter.stateChangeCallbacks;
+      }
+      /**
+       * Initializes the Socket.
+       *
+       * @param endPoint The string WebSocket endpoint, ie, "ws://example.com/socket", "wss://example.com", "/socket" (inherited host & protocol)
+       * @param options.transport The Websocket Transport, for example WebSocket. This can be a custom implementation
+       * @param options.timeout The default timeout in milliseconds to trigger push timeouts.
+       * @param options.params The optional params to pass when connecting.
+       * @param options.headers Deprecated: headers cannot be set on websocket connections and this option will be removed in the future.
+       * @param options.heartbeatIntervalMs The millisec interval to send a heartbeat message.
+       * @param options.heartbeatCallback The optional function to handle heartbeat status and latency.
+       * @param options.logger The optional function for specialized logging, ie: logger: (kind, msg, data) => { console.log(`${kind}: ${msg}`, data) }
+       * @param options.logLevel Sets the log level for Realtime
+       * @param options.encode The function to encode outgoing messages. Defaults to JSON: (payload, callback) => callback(JSON.stringify(payload))
+       * @param options.decode The function to decode incoming messages. Defaults to Serializer's decode.
+       * @param options.reconnectAfterMs he optional function that returns the millsec reconnect interval. Defaults to stepped backoff off.
+       * @param options.worker Use Web Worker to set a side flow. Defaults to false.
+       * @param options.workerUrl The URL of the worker script. Defaults to https://realtime.supabase.com/worker.js that includes a heartbeat event call to keep the connection alive.
+       * @param options.vsn The protocol version to use when connecting. Supported versions are "1.0.0" and "2.0.0". Defaults to "2.0.0".
+       *
+       * @category Realtime
+       *
+       * @example Using supabase-js (recommended)
+       * ```ts
+       * import { createClient } from '@supabase/supabase-js'
+       *
+       * const supabase = createClient('https://xyzcompany.supabase.co', 'your-publishable-key')
+       * const channel = supabase.channel('room1')
+       * channel
+       *   .on('broadcast', { event: 'cursor-pos' }, (payload) => console.log(payload))
+       *   .subscribe()
+       * ```
+       *
+       * @example Standalone import for bundle-sensitive environments
+       * ```ts
+       * import RealtimeClient from '@supabase/realtime-js'
+       *
+       * const client = new RealtimeClient('https://xyzcompany.supabase.co/realtime/v1', {
+       *   params: { apikey: 'your-publishable-key' },
+       * })
+       * client.connect()
+       * ```
+       */
+      constructor(endPoint, options) {
+        var _a3;
+        this.channels = new Array();
+        this.accessTokenValue = null;
+        this.accessToken = null;
+        this.apiKey = null;
+        this.httpEndpoint = "";
+        this.headers = {};
+        this.params = {};
+        this.ref = 0;
+        this.serializer = new serializer_1.default();
+        this._manuallySetToken = false;
+        this._authPromise = null;
+        this._authGeneration = 0;
+        this._workerHeartbeatTimer = void 0;
+        this._pendingWorkerHeartbeatRef = null;
+        this._pendingDisconnectTimer = null;
+        this._disconnectOnEmptyChannelsAfterMs = 0;
+        this._resolveFetch = (customFetch) => {
+          if (customFetch) {
+            return (...args) => customFetch(...args);
+          }
+          return (...args) => fetch(...args);
+        };
+        if (!((_a3 = options === null || options === void 0 ? void 0 : options.params) === null || _a3 === void 0 ? void 0 : _a3.apikey)) {
+          throw new Error("API key is required to connect to Realtime");
+        }
+        this.apiKey = options.params.apikey;
+        const socketAdapterOptions = this._initializeOptions(options);
+        this.socketAdapter = new socketAdapter_1.default(endPoint, socketAdapterOptions);
+        this.httpEndpoint = (0, transformers_1.httpEndpointURL)(endPoint);
+        this.fetch = this._resolveFetch(options === null || options === void 0 ? void 0 : options.fetch);
+      }
+      /**
+       * Connects the socket, unless already connected.
+       *
+       * @category Realtime
+       */
+      connect() {
+        if (this.isConnecting() || this.isDisconnecting() || this.isConnected()) {
+          return;
+        }
+        if (this.accessToken && !this._authPromise) {
+          this._setAuthSafely("connect");
+        }
+        this._setupConnectionHandlers();
+        try {
+          this.socketAdapter.connect();
+        } catch (error2) {
+          const errorMessage = error2.message;
+          throw new Error(`WebSocket not available: ${errorMessage}`);
+        }
+        this._handleNodeJsRaceCondition();
+      }
+      /**
+       * Returns the URL of the websocket.
+       * @returns string The URL of the websocket.
+       *
+       * @category Realtime
+       */
+      endpointURL() {
+        return this.socketAdapter.endPointURL();
+      }
+      /**
+       * Disconnects the socket.
+       *
+       * @param code A numeric status code to send on disconnect.
+       * @param reason A custom reason for the disconnect.
+       *
+       * @category Realtime
+       */
+      async disconnect(code, reason) {
+        this._cancelPendingDisconnect();
+        if (this.isDisconnecting()) {
+          return "ok";
+        }
+        return await this.socketAdapter.disconnect(() => {
+          clearInterval(this._workerHeartbeatTimer);
+          this._terminateWorker();
+        }, code, reason);
+      }
+      /**
+       * Returns all created channels
+       *
+       * @category Realtime
+       */
+      getChannels() {
+        return this.channels;
+      }
+      /**
+       * Unsubscribes, removes and tears down a single channel
+       * @param channel A RealtimeChannel instance
+       *
+       * @category Realtime
+       */
+      async removeChannel(channel) {
+        const status = await channel.unsubscribe();
+        if (status === "ok") {
+          channel.teardown();
+        }
+        return status;
+      }
+      /**
+       * Unsubscribes, removes and tears down all channels
+       *
+       * @category Realtime
+       */
+      async removeAllChannels() {
+        const promises = this.channels.map(async (channel) => {
+          const result2 = await channel.unsubscribe();
+          channel.teardown();
+          return result2;
+        });
+        const result = await Promise.all(promises);
+        await this.disconnect();
+        return result;
+      }
+      /**
+       * Logs the message.
+       *
+       * For customized logging, `this.logger` can be overridden in Client constructor.
+       *
+       * @category Realtime
+       */
+      log(kind, msg, data) {
+        this.socketAdapter.log(kind, msg, data);
+      }
+      /**
+       * Returns true if a custom `logger` has been configured on this client.
+       *
+       * @category Realtime
+       */
+      hasLogger() {
+        return this.socketAdapter.hasLogger();
+      }
+      /**
+       * Returns the current state of the socket.
+       *
+       * @category Realtime
+       */
+      connectionState() {
+        return this.socketAdapter.connectionState() || constants_1.CONNECTION_STATE.closed;
+      }
+      /**
+       * Returns `true` is the connection is open.
+       *
+       * @category Realtime
+       */
+      isConnected() {
+        return this.socketAdapter.isConnected();
+      }
+      /**
+       * Returns `true` if the connection is currently connecting.
+       *
+       * @category Realtime
+       */
+      isConnecting() {
+        return this.socketAdapter.isConnecting();
+      }
+      /**
+       * Returns `true` if the connection is currently disconnecting.
+       *
+       * @category Realtime
+       */
+      isDisconnecting() {
+        return this.socketAdapter.isDisconnecting();
+      }
+      /**
+       * Creates (or reuses) a {@link RealtimeChannel} for the provided topic.
+       *
+       * Topics are automatically prefixed with `realtime:` to match the Realtime service.
+       * If a channel with the same topic already exists it will be returned instead of creating
+       * a duplicate connection.
+       *
+       * @category Realtime
+       */
+      channel(topic, params = { config: {} }) {
+        const realtimeTopic = `realtime:${topic}`;
+        const exists = this.getChannels().find((c) => c.topic === realtimeTopic);
+        if (!exists) {
+          const chan = new RealtimeChannel_1.default(`realtime:${topic}`, params, this);
+          this._cancelPendingDisconnect();
+          this.channels.push(chan);
+          return chan;
+        } else {
+          return exists;
+        }
+      }
+      /**
+       * Push out a message if the socket is connected.
+       *
+       * If the socket is not connected, the message gets enqueued within a local buffer, and sent out when a connection is next established.
+       *
+       * @category Realtime
+       */
+      push(data) {
+        this.socketAdapter.push(data);
+      }
+      /**
+       * Sets the JWT access token used for channel subscription authorization and Realtime RLS.
+       *
+       * If param is null it will use the `accessToken` callback function or the token set on the client.
+       *
+       * On callback used, it will set the value of the token internal to the client.
+       *
+       * When a token is explicitly provided AND no `accessToken` callback is configured,
+       * it will be preserved across channel operations (including removeChannel and
+       * resubscribe) and the client stays in manual-token mode.
+       *
+       * When an `accessToken` callback IS configured, the callback is the source of truth:
+       * the client remains in callback mode and continues to refresh from it on heartbeat,
+       * even after a bootstrap/override `setAuth(token)` call.
+       *
+       * The callback is called on connect and on every heartbeat (`heartbeatIntervalMs`,
+       * default 25000ms). Its token must stay valid past the next call, or the server closes
+       * the channel at expiry with no automatic resubscribe.
+       *
+       * @param token A JWT string to override the token set on the client.
+       *
+       * @example Setting the authorization header
+       * // Use a manual token (preserved across resubscribes when no accessToken callback is set)
+       * client.realtime.setAuth('my-custom-jwt')
+       *
+       * // Switch back to using the accessToken callback
+       * client.realtime.setAuth()
+       *
+       * @category Realtime
+       */
+      async setAuth(token = null) {
+        const authGeneration = ++this._authGeneration;
+        const authPromise = this._performAuth(token, authGeneration);
+        if (authGeneration === this._authGeneration) {
+          this._authPromise = authPromise;
+        }
+        try {
+          await authPromise;
+        } finally {
+          if (this._authPromise === authPromise) {
+            this._authPromise = null;
+          }
+        }
+      }
+      /**
+       * Returns true if the current access token was explicitly set via setAuth(token),
+       * false if it was obtained via the accessToken callback.
+       * @internal
+       */
+      _isManualToken() {
+        return this._manuallySetToken;
+      }
+      /**
+       * Sends a heartbeat message if the socket is connected.
+       *
+       * @category Realtime
+       */
+      async sendHeartbeat() {
+        this.socketAdapter.sendHeartbeat();
+      }
+      /**
+       * Sets a callback that receives lifecycle events for internal heartbeat messages.
+       * Useful for instrumenting connection health (e.g. sent/ok/timeout).
+       *
+       * @category Realtime
+       */
+      onHeartbeat(callback) {
+        this.socketAdapter.heartbeatCallback = this._wrapHeartbeatCallback(callback);
+      }
+      /**
+       * Return the next message ref, accounting for overflows
+       *
+       * @internal
+       */
+      _makeRef() {
+        return this.socketAdapter.makeRef();
+      }
+      /**
+       * Removes a channel from RealtimeClient
+       *
+       * @param channel An open subscription.
+       *
+       * @internal
+       */
+      _remove(channel) {
+        this.channels = this.channels.filter((c) => c.topic !== channel.topic);
+        if (this.channels.length === 0) {
+          this.log("transport", "no channels remaining, scheduling disconnect");
+          this._schedulePendingDisconnect();
+        }
+      }
+      /** @internal */
+      _schedulePendingDisconnect() {
+        this._cancelPendingDisconnect();
+        if (this._disconnectOnEmptyChannelsAfterMs === 0) {
+          this.log("transport", "disconnecting immediately - no channels");
+          this.disconnect();
+          return;
+        }
+        this._pendingDisconnectTimer = setTimeout(() => {
+          this._pendingDisconnectTimer = null;
+          if (this.channels.length === 0) {
+            this.log("transport", "deferred disconnect fired - no channels, disconnecting");
+            this.disconnect();
+          }
+        }, this._disconnectOnEmptyChannelsAfterMs);
+        this.log("transport", `deferred disconnect scheduled in ${this._disconnectOnEmptyChannelsAfterMs}ms`);
+      }
+      /** @internal */
+      _cancelPendingDisconnect() {
+        if (this._pendingDisconnectTimer !== null) {
+          this.log("transport", "pending disconnect cancelled - channel activity detected");
+          clearTimeout(this._pendingDisconnectTimer);
+          this._pendingDisconnectTimer = null;
+        }
+      }
+      /**
+       * Perform the actual auth operation
+       * @internal
+       */
+      async _performAuth(token, authGeneration) {
+        let tokenToSend;
+        let isManualToken = false;
+        if (token) {
+          tokenToSend = token;
+          isManualToken = true;
+        } else if (this.accessToken) {
+          try {
+            tokenToSend = await this.accessToken();
+          } catch (e) {
+            this.log("error", "Error fetching access token from callback", e);
+            tokenToSend = this.accessTokenValue;
+          }
+        } else {
+          tokenToSend = this.accessTokenValue;
+        }
+        if (authGeneration !== this._authGeneration) {
+          return;
+        }
+        if (this.accessToken) {
+          this._manuallySetToken = false;
+        } else if (isManualToken) {
+          this._manuallySetToken = true;
+        }
+        if (this.accessTokenValue != tokenToSend) {
+          this.accessTokenValue = tokenToSend;
+          this.channels.forEach((channel) => {
+            const payload = {
+              access_token: tokenToSend,
+              version: constants_1.DEFAULT_VERSION
+            };
+            channel.updateJoinPayload(payload);
+            if (channel.joinedOnce && channel.channelAdapter.isJoined()) {
+              channel.channelAdapter.push(constants_1.CHANNEL_EVENTS.access_token, {
+                access_token: tokenToSend
+              });
+            }
+          });
+        }
+      }
+      /**
+       * Wait for any in-flight auth operations to complete
+       * @internal
+       */
+      async _waitForAuthIfNeeded() {
+        if (this._authPromise) {
+          await this._authPromise;
+        }
+      }
+      /**
+       * Safely call setAuth with standardized error handling
+       * @internal
+       */
+      _setAuthSafely(context = "general") {
+        if (!this._isManualToken()) {
+          this.setAuth().catch((e) => {
+            this.log("error", `Error setting auth in ${context}`, e);
+          });
+        }
+      }
+      /** @internal */
+      _setupConnectionHandlers() {
+        this.socketAdapter.onOpen(() => {
+          const authPromise = this._authPromise || (this.accessToken && !this.accessTokenValue ? this.setAuth() : Promise.resolve());
+          authPromise.catch((e) => {
+            this.log("error", "error waiting for auth on connect", e);
+          });
+          if (this.worker && !this.workerRef) {
+            this._startWorkerHeartbeat();
+          }
+        });
+        this.socketAdapter.onClose(() => {
+          if (this.worker && this.workerRef) {
+            this._terminateWorker();
+          }
+        });
+        this.socketAdapter.onMessage((message) => {
+          if (message.ref && message.ref === this._pendingWorkerHeartbeatRef) {
+            this._pendingWorkerHeartbeatRef = null;
+          }
+        });
+      }
+      /** @internal */
+      _handleNodeJsRaceCondition() {
+        if (this.socketAdapter.isConnected()) {
+          this.socketAdapter.getSocket().onConnOpen();
+        }
+      }
+      /** @internal */
+      _wrapHeartbeatCallback(heartbeatCallback) {
+        return (status, latency) => {
+          if (status === "disconnected")
+            return;
+          if (status == "sent")
+            this._setAuthSafely();
+          if (heartbeatCallback)
+            heartbeatCallback(status, latency);
+        };
+      }
+      /** @internal */
+      _startWorkerHeartbeat() {
+        if (this.workerUrl) {
+          this.log("worker", `starting worker for from ${this.workerUrl}`);
+        } else {
+          this.log("worker", `starting default worker`);
+        }
+        const objectUrl = this._workerObjectUrl(this.workerUrl);
+        this.workerRef = new Worker(objectUrl);
+        this.workerRef.onerror = (error2) => {
+          this.log("worker", "worker error", error2.message);
+          this._terminateWorker();
+          this.disconnect();
+        };
+        this.workerRef.onmessage = (event) => {
+          if (event.data.event === "keepAlive") {
+            this.sendHeartbeat();
+          }
+        };
+        this.workerRef.postMessage({
+          event: "start",
+          interval: this.heartbeatIntervalMs
+        });
+      }
+      /**
+       * Terminate the Web Worker and clear the reference
+       * @internal
+       */
+      _terminateWorker() {
+        if (this.workerRef) {
+          this.log("worker", "terminating worker");
+          this.workerRef.terminate();
+          this.workerRef = void 0;
+        }
+      }
+      /** @internal */
+      _workerObjectUrl(url) {
+        let result_url;
+        if (url) {
+          result_url = url;
+        } else {
+          const blob = new Blob([WORKER_SCRIPT], { type: "application/javascript" });
+          result_url = URL.createObjectURL(blob);
+        }
+        return result_url;
+      }
+      /**
+       * Initialize socket options with defaults
+       * @internal
+       */
+      _initializeOptions(options) {
+        var _a3, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
+        this.worker = (_a3 = options === null || options === void 0 ? void 0 : options.worker) !== null && _a3 !== void 0 ? _a3 : false;
+        this.accessToken = (_b = options === null || options === void 0 ? void 0 : options.accessToken) !== null && _b !== void 0 ? _b : null;
+        const result = {};
+        result.timeout = (_c = options === null || options === void 0 ? void 0 : options.timeout) !== null && _c !== void 0 ? _c : constants_1.DEFAULT_TIMEOUT;
+        result.heartbeatIntervalMs = (_d = options === null || options === void 0 ? void 0 : options.heartbeatIntervalMs) !== null && _d !== void 0 ? _d : CONNECTION_TIMEOUTS.HEARTBEAT_INTERVAL;
+        this._disconnectOnEmptyChannelsAfterMs = (_e = options === null || options === void 0 ? void 0 : options.disconnectOnEmptyChannelsAfterMs) !== null && _e !== void 0 ? _e : 2 * ((_f = options === null || options === void 0 ? void 0 : options.heartbeatIntervalMs) !== null && _f !== void 0 ? _f : CONNECTION_TIMEOUTS.HEARTBEAT_INTERVAL);
+        result.transport = (_g = options === null || options === void 0 ? void 0 : options.transport) !== null && _g !== void 0 ? _g : websocket_factory_1.default.getWebSocketConstructor();
+        result.params = options === null || options === void 0 ? void 0 : options.params;
+        result.logger = options === null || options === void 0 ? void 0 : options.logger;
+        result.heartbeatCallback = this._wrapHeartbeatCallback(options === null || options === void 0 ? void 0 : options.heartbeatCallback);
+        result.sessionStorage = (_h = options === null || options === void 0 ? void 0 : options.sessionStorage) !== null && _h !== void 0 ? _h : resolveSessionStorage();
+        result.reconnectAfterMs = (_j = options === null || options === void 0 ? void 0 : options.reconnectAfterMs) !== null && _j !== void 0 ? _j : ((tries) => {
+          return RECONNECT_INTERVALS[tries - 1] || DEFAULT_RECONNECT_FALLBACK;
+        });
+        let defaultEncode;
+        let defaultDecode;
+        const vsn = (_k = options === null || options === void 0 ? void 0 : options.vsn) !== null && _k !== void 0 ? _k : constants_1.DEFAULT_VSN;
+        switch (vsn) {
+          case constants_1.VSN_1_0_0:
+            defaultEncode = (payload, callback) => {
+              return callback(JSON.stringify(payload));
+            };
+            defaultDecode = (payload, callback) => {
+              return callback(JSON.parse(payload));
+            };
+            break;
+          case constants_1.VSN_2_0_0:
+            defaultEncode = this.serializer.encode.bind(this.serializer);
+            defaultDecode = this.serializer.decode.bind(this.serializer);
+            break;
+          default:
+            throw new Error(`Unsupported serializer version: ${vsn}`);
+        }
+        result.vsn = vsn;
+        result.encode = (_l = options === null || options === void 0 ? void 0 : options.encode) !== null && _l !== void 0 ? _l : defaultEncode;
+        result.decode = (_m = options === null || options === void 0 ? void 0 : options.decode) !== null && _m !== void 0 ? _m : defaultDecode;
+        result.beforeReconnect = this._reconnectAuth.bind(this);
+        if ((options === null || options === void 0 ? void 0 : options.logLevel) || (options === null || options === void 0 ? void 0 : options.log_level)) {
+          this.logLevel = options.logLevel || options.log_level;
+          result.params = Object.assign(Object.assign({}, result.params), { log_level: this.logLevel });
+        }
+        if (this.worker) {
+          if (typeof window !== "undefined" && !window.Worker) {
+            throw new Error("Web Worker is not supported");
+          }
+          this.workerUrl = options === null || options === void 0 ? void 0 : options.workerUrl;
+          result.autoSendHeartbeat = !this.worker;
+        }
+        return result;
+      }
+      /** @internal */
+      async _reconnectAuth() {
+        await this._waitForAuthIfNeeded();
+        if (!this.isConnected()) {
+          this.connect();
+        }
+      }
+    };
+    exports.default = RealtimeClient2;
+  }
+});
+
+// node_modules/@supabase/realtime-js/dist/main/index.js
+var require_main = __commonJS({
+  "node_modules/@supabase/realtime-js/dist/main/index.js"(exports) {
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    exports.WebSocketFactory = exports.REALTIME_CHANNEL_STATES = exports.REALTIME_SUBSCRIBE_STATES = exports.REALTIME_PRESENCE_LISTEN_EVENTS = exports.REALTIME_POSTGRES_CHANGES_LISTEN_EVENT = exports.REALTIME_LISTEN_TYPES = exports.postgresChangesFilter = exports.RealtimePostgresFilterBuilder = exports.RealtimeClient = exports.RealtimeChannel = exports.RealtimePresence = void 0;
+    var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
+    var RealtimeClient_1 = tslib_1.__importDefault(require_RealtimeClient());
+    exports.RealtimeClient = RealtimeClient_1.default;
+    var RealtimeChannel_1 = tslib_1.__importStar(require_RealtimeChannel());
+    exports.RealtimeChannel = RealtimeChannel_1.default;
+    Object.defineProperty(exports, "RealtimePostgresFilterBuilder", { enumerable: true, get: function() {
+      return RealtimeChannel_1.RealtimePostgresFilterBuilder;
+    } });
+    Object.defineProperty(exports, "postgresChangesFilter", { enumerable: true, get: function() {
+      return RealtimeChannel_1.postgresChangesFilter;
+    } });
+    Object.defineProperty(exports, "REALTIME_LISTEN_TYPES", { enumerable: true, get: function() {
+      return RealtimeChannel_1.REALTIME_LISTEN_TYPES;
+    } });
+    Object.defineProperty(exports, "REALTIME_POSTGRES_CHANGES_LISTEN_EVENT", { enumerable: true, get: function() {
+      return RealtimeChannel_1.REALTIME_POSTGRES_CHANGES_LISTEN_EVENT;
+    } });
+    Object.defineProperty(exports, "REALTIME_SUBSCRIBE_STATES", { enumerable: true, get: function() {
+      return RealtimeChannel_1.REALTIME_SUBSCRIBE_STATES;
+    } });
+    Object.defineProperty(exports, "REALTIME_CHANNEL_STATES", { enumerable: true, get: function() {
+      return RealtimeChannel_1.REALTIME_CHANNEL_STATES;
+    } });
+    var RealtimePresence_1 = tslib_1.__importStar(require_RealtimePresence());
+    exports.RealtimePresence = RealtimePresence_1.default;
+    Object.defineProperty(exports, "REALTIME_PRESENCE_LISTEN_EVENTS", { enumerable: true, get: function() {
+      return RealtimePresence_1.REALTIME_PRESENCE_LISTEN_EVENTS;
+    } });
+    var websocket_factory_1 = tslib_1.__importDefault(require_websocket_factory());
+    exports.WebSocketFactory = websocket_factory_1.default;
+  }
+});
+
+// node_modules/ws/lib/constants.js
+var require_constants2 = __commonJS({
+  "node_modules/ws/lib/constants.js"(exports, module) {
+    "use strict";
+    var BINARY_TYPES = ["nodebuffer", "arraybuffer", "fragments"];
+    var hasBlob = typeof Blob !== "undefined";
+    if (hasBlob) BINARY_TYPES.push("blob");
+    module.exports = {
+      BINARY_TYPES,
+      CLOSE_TIMEOUT: 3e4,
+      EMPTY_BUFFER: Buffer.alloc(0),
+      GUID: "258EAFA5-E914-47DA-95CA-C5AB0DC85B11",
+      hasBlob,
+      kForOnEventAttribute: /* @__PURE__ */ Symbol("kIsForOnEventAttribute"),
+      kListener: /* @__PURE__ */ Symbol("kListener"),
+      kStatusCode: /* @__PURE__ */ Symbol("status-code"),
+      kWebSocket: /* @__PURE__ */ Symbol("websocket"),
+      NOOP: () => {
+      }
+    };
+  }
+});
+
+// node_modules/ws/lib/buffer-util.js
+var require_buffer_util = __commonJS({
+  "node_modules/ws/lib/buffer-util.js"(exports, module) {
+    "use strict";
+    var { websocketMask, websocketUnmask } = __require("http");
+    var {
+      types: { isAnyArrayBuffer }
+    } = __require("util");
+    var { EMPTY_BUFFER } = require_constants2();
+    var FastBuffer = Buffer[Symbol.species];
+    function concat(list2, totalLength) {
+      if (list2.length === 0) return EMPTY_BUFFER;
+      if (list2.length === 1) return list2[0];
+      const target = Buffer.allocUnsafe(totalLength);
+      let offset = 0;
+      for (let i = 0; i < list2.length; i++) {
+        const buf = list2[i];
+        target.set(buf, offset);
+        offset += buf.length;
+      }
+      if (offset < totalLength) {
+        return new FastBuffer(target.buffer, target.byteOffset, offset);
+      }
+      return target;
+    }
+    function _mask(source, mask, output, offset, length) {
+      for (let i = 0; i < length; i++) {
+        output[offset + i] = source[i] ^ mask[i & 3];
+      }
+    }
+    function _unmask(buffer, mask) {
+      for (let i = 0; i < buffer.length; i++) {
+        buffer[i] ^= mask[i & 3];
+      }
+    }
+    function toArrayBuffer(buf) {
+      if (buf.length === buf.buffer.byteLength) {
+        return buf.buffer;
+      }
+      return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length);
+    }
+    function toBuffer(data) {
+      toBuffer.readOnly = true;
+      if (Buffer.isBuffer(data)) return data;
+      let buf;
+      if (isAnyArrayBuffer(data)) {
+        buf = new FastBuffer(data);
+      } else if (ArrayBuffer.isView(data)) {
+        buf = new FastBuffer(data.buffer, data.byteOffset, data.byteLength);
+      } else {
+        buf = Buffer.from(data);
+        toBuffer.readOnly = false;
+      }
+      return buf;
+    }
+    module.exports = {
+      concat,
+      mask: _mask,
+      toArrayBuffer,
+      toBuffer,
+      unmask: _unmask
+    };
+    if (websocketMask) {
+      module.exports.mask = function(source, mask, output, offset, length) {
+        if (length < 24) _mask(source, mask, output, offset, length);
+        else websocketMask(source, mask, output, offset, length);
+      };
+      module.exports.unmask = function(buffer, mask) {
+        if (buffer.length < 24) _unmask(buffer, mask);
+        else websocketUnmask(buffer, mask);
+      };
+    } else if (!process.env.WS_NO_BUFFER_UTIL) {
+      try {
+        const bufferUtil = __require("bufferutil");
+        module.exports.mask = function(source, mask, output, offset, length) {
+          if (length < 48) _mask(source, mask, output, offset, length);
+          else bufferUtil.mask(source, mask, output, offset, length);
+        };
+        module.exports.unmask = function(buffer, mask) {
+          if (buffer.length < 32) _unmask(buffer, mask);
+          else bufferUtil.unmask(buffer, mask);
+        };
+      } catch (e) {
+      }
+    }
+  }
+});
+
+// node_modules/ws/lib/limiter.js
+var require_limiter = __commonJS({
+  "node_modules/ws/lib/limiter.js"(exports, module) {
+    "use strict";
+    var kDone = /* @__PURE__ */ Symbol("kDone");
+    var kRun = /* @__PURE__ */ Symbol("kRun");
+    var Limiter = class {
+      /**
+       * Creates a new `Limiter`.
+       *
+       * @param {Number} [concurrency=Infinity] The maximum number of jobs allowed
+       *     to run concurrently
+       */
+      constructor(concurrency) {
+        this[kDone] = () => {
+          this.pending--;
+          this[kRun]();
+        };
+        this.concurrency = concurrency || Infinity;
+        this.jobs = [];
+        this.pending = 0;
+      }
+      /**
+       * Adds a job to the queue.
+       *
+       * @param {Function} job The job to run
+       * @public
+       */
+      add(job) {
+        this.jobs.push(job);
+        this[kRun]();
+      }
+      /**
+       * Removes a job from the queue and runs it if possible.
+       *
+       * @private
+       */
+      [kRun]() {
+        if (this.pending === this.concurrency) return;
+        if (this.jobs.length) {
+          const job = this.jobs.shift();
+          this.pending++;
+          job(this[kDone]);
+        }
+      }
+    };
+    module.exports = Limiter;
+  }
+});
+
+// node_modules/ws/lib/permessage-deflate.js
+var require_permessage_deflate = __commonJS({
+  "node_modules/ws/lib/permessage-deflate.js"(exports, module) {
+    "use strict";
+    var zlib = __require("zlib");
+    var bufferUtil = require_buffer_util();
+    var Limiter = require_limiter();
+    var { kStatusCode } = require_constants2();
+    var FastBuffer = Buffer[Symbol.species];
+    var TRAILER = Buffer.from([0, 0, 255, 255]);
+    var kPerMessageDeflate = /* @__PURE__ */ Symbol("permessage-deflate");
+    var kTotalLength = /* @__PURE__ */ Symbol("total-length");
+    var kCallback = /* @__PURE__ */ Symbol("callback");
+    var kBuffers = /* @__PURE__ */ Symbol("buffers");
+    var kError = /* @__PURE__ */ Symbol("error");
+    var windowBitsRegex = /^(?:[89]|1[0-5])$/;
+    var zlibLimiter;
+    var PerMessageDeflate2 = class {
+      /**
+       * Creates a PerMessageDeflate instance.
+       *
+       * @param {Object} [options] Configuration options
+       * @param {(Boolean|Number)} [options.clientMaxWindowBits] Advertise support
+       *     for, or request, a custom client window size
+       * @param {Boolean} [options.clientNoContextTakeover=false] Advertise/
+       *     acknowledge disabling of client context takeover
+       * @param {Number} [options.concurrencyLimit=10] The number of concurrent
+       *     calls to zlib
+       * @param {Boolean} [options.isServer=false] Create the instance in either
+       *     server or client mode
+       * @param {Number} [options.maxPayload=0] The maximum allowed message length
+       * @param {(Boolean|Number)} [options.serverMaxWindowBits] Request/confirm the
+       *     use of a custom server window size
+       * @param {Boolean} [options.serverNoContextTakeover=false] Request/accept
+       *     disabling of server context takeover
+       * @param {Number} [options.threshold=1024] Size (in bytes) below which
+       *     messages should not be compressed if context takeover is disabled
+       * @param {Object} [options.zlibDeflateOptions] Options to pass to zlib on
+       *     deflate
+       * @param {Object} [options.zlibInflateOptions] Options to pass to zlib on
+       *     inflate
+       */
+      constructor(options) {
+        this._options = options || {};
+        this._threshold = this._options.threshold !== void 0 ? this._options.threshold : 1024;
+        this._maxPayload = this._options.maxPayload | 0;
+        this._isServer = !!this._options.isServer;
+        this._deflate = null;
+        this._inflate = null;
+        this.params = null;
+        if (!zlibLimiter) {
+          const concurrency = this._options.concurrencyLimit !== void 0 ? this._options.concurrencyLimit : 10;
+          zlibLimiter = new Limiter(concurrency);
+        }
+      }
+      /**
+       * @type {String}
+       */
+      static get extensionName() {
+        return "permessage-deflate";
+      }
+      /**
+       * Create an extension negotiation offer.
+       *
+       * @return {Object} Extension parameters
+       * @public
+       */
+      offer() {
+        const params = {};
+        if (this._options.serverNoContextTakeover) {
+          params.server_no_context_takeover = true;
+        }
+        if (this._options.clientNoContextTakeover) {
+          params.client_no_context_takeover = true;
+        }
+        if (this._options.serverMaxWindowBits) {
+          params.server_max_window_bits = this._options.serverMaxWindowBits;
+        }
+        if (this._options.clientMaxWindowBits) {
+          params.client_max_window_bits = this._options.clientMaxWindowBits;
+        } else if (this._options.clientMaxWindowBits == null) {
+          params.client_max_window_bits = true;
+        }
+        return params;
+      }
+      /**
+       * Accept an extension negotiation offer/response.
+       *
+       * @param {Array} configurations The extension negotiation offers/response
+       * @return {Object} Accepted configuration
+       * @public
+       */
+      accept(configurations) {
+        configurations = this.normalizeParams(configurations);
+        this.params = this._isServer ? this.acceptAsServer(configurations) : this.acceptAsClient(configurations);
+        return this.params;
+      }
+      /**
+       * Releases all resources used by the extension.
+       *
+       * @public
+       */
+      cleanup() {
+        if (this._inflate) {
+          this._inflate.close();
+          this._inflate = null;
+        }
+        if (this._deflate) {
+          const callback = this._deflate[kCallback];
+          this._deflate.close();
+          this._deflate = null;
+          if (callback) {
+            callback(
+              new Error(
+                "The deflate stream was closed while data was being processed"
+              )
+            );
+          }
+        }
+      }
+      /**
+       *  Accept an extension negotiation offer.
+       *
+       * @param {Array} offers The extension negotiation offers
+       * @return {Object} Accepted configuration
+       * @private
+       */
+      acceptAsServer(offers) {
+        const opts = this._options;
+        const accepted = offers.find((params) => {
+          if (opts.serverNoContextTakeover === false && params.server_no_context_takeover || params.server_max_window_bits && (opts.serverMaxWindowBits === false || typeof opts.serverMaxWindowBits === "number" && opts.serverMaxWindowBits > params.server_max_window_bits) || typeof opts.clientMaxWindowBits === "number" && (typeof params.client_max_window_bits === "number" ? opts.clientMaxWindowBits > params.client_max_window_bits : !params.client_max_window_bits)) {
+            return false;
+          }
+          return true;
+        });
+        if (!accepted) {
+          throw new Error("None of the extension offers can be accepted");
+        }
+        if (opts.serverNoContextTakeover) {
+          accepted.server_no_context_takeover = true;
+        }
+        if (opts.clientNoContextTakeover) {
+          accepted.client_no_context_takeover = true;
+        }
+        if (typeof opts.serverMaxWindowBits === "number") {
+          accepted.server_max_window_bits = opts.serverMaxWindowBits;
+        }
+        if (typeof opts.clientMaxWindowBits === "number") {
+          accepted.client_max_window_bits = opts.clientMaxWindowBits;
+        } else if (accepted.client_max_window_bits === true || opts.clientMaxWindowBits === false) {
+          delete accepted.client_max_window_bits;
+        }
+        return accepted;
+      }
+      /**
+       * Accept the extension negotiation response.
+       *
+       * @param {Array} response The extension negotiation response
+       * @return {Object} Accepted configuration
+       * @private
+       */
+      acceptAsClient(response) {
+        const params = response[0];
+        if (this._options.clientNoContextTakeover === false && params.client_no_context_takeover) {
+          throw new Error('Unexpected parameter "client_no_context_takeover"');
+        }
+        if (!params.client_max_window_bits) {
+          if (typeof this._options.clientMaxWindowBits === "number") {
+            params.client_max_window_bits = this._options.clientMaxWindowBits;
+          }
+        } else if (this._options.clientMaxWindowBits === false || typeof this._options.clientMaxWindowBits === "number" && params.client_max_window_bits > this._options.clientMaxWindowBits) {
+          throw new Error(
+            'Unexpected or invalid parameter "client_max_window_bits"'
+          );
+        }
+        return params;
+      }
+      /**
+       * Normalize parameters.
+       *
+       * @param {Array} configurations The extension negotiation offers/response
+       * @return {Array} The offers/response with normalized parameters
+       * @private
+       */
+      normalizeParams(configurations) {
+        configurations.forEach((params) => {
+          Object.keys(params).forEach((key) => {
+            let value = params[key];
+            if (value.length > 1) {
+              throw new Error(`Parameter "${key}" must have only a single value`);
+            }
+            value = value[0];
+            if (key === "client_max_window_bits") {
+              if (value !== true) {
+                if (!windowBitsRegex.test(value)) {
+                  throw new TypeError(
+                    `Invalid value for parameter "${key}": ${value}`
+                  );
+                }
+                value = +value;
+              } else if (!this._isServer) {
+                throw new TypeError(
+                  `Invalid value for parameter "${key}": ${value}`
+                );
+              }
+            } else if (key === "server_max_window_bits") {
+              if (!windowBitsRegex.test(value)) {
+                throw new TypeError(
+                  `Invalid value for parameter "${key}": ${value}`
+                );
+              }
+              value = +value;
+            } else if (key === "client_no_context_takeover" || key === "server_no_context_takeover") {
+              if (value !== true) {
+                throw new TypeError(
+                  `Invalid value for parameter "${key}": ${value}`
+                );
+              }
+            } else {
+              throw new Error(`Unknown parameter "${key}"`);
+            }
+            params[key] = value;
+          });
+        });
+        return configurations;
+      }
+      /**
+       * Decompress data. Concurrency limited.
+       *
+       * @param {Buffer} data Compressed data
+       * @param {Boolean} fin Specifies whether or not this is the last fragment
+       * @param {Function} callback Callback
+       * @public
+       */
+      decompress(data, fin, callback) {
+        zlibLimiter.add((done) => {
+          this._decompress(data, fin, (err, result) => {
+            done();
+            callback(err, result);
+          });
+        });
+      }
+      /**
+       * Compress data. Concurrency limited.
+       *
+       * @param {(Buffer|String)} data Data to compress
+       * @param {Boolean} fin Specifies whether or not this is the last fragment
+       * @param {Function} callback Callback
+       * @public
+       */
+      compress(data, fin, callback) {
+        zlibLimiter.add((done) => {
+          this._compress(data, fin, (err, result) => {
+            done();
+            callback(err, result);
+          });
+        });
+      }
+      /**
+       * Decompress data.
+       *
+       * @param {Buffer} data Compressed data
+       * @param {Boolean} fin Specifies whether or not this is the last fragment
+       * @param {Function} callback Callback
+       * @private
+       */
+      _decompress(data, fin, callback) {
+        const endpoint = this._isServer ? "client" : "server";
+        if (!this._inflate) {
+          const key = `${endpoint}_max_window_bits`;
+          const windowBits = typeof this.params[key] !== "number" ? zlib.Z_DEFAULT_WINDOWBITS : this.params[key];
+          this._inflate = zlib.createInflateRaw({
+            ...this._options.zlibInflateOptions,
+            windowBits
+          });
+          this._inflate[kPerMessageDeflate] = this;
+          this._inflate[kTotalLength] = 0;
+          this._inflate[kBuffers] = [];
+          this._inflate.on("error", inflateOnError);
+          this._inflate.on("data", inflateOnData);
+        }
+        this._inflate[kCallback] = callback;
+        this._inflate.write(data);
+        if (fin) this._inflate.write(TRAILER);
+        this._inflate.flush(() => {
+          const err = this._inflate[kError];
+          if (err) {
+            this._inflate.close();
+            this._inflate = null;
+            callback(err);
+            return;
+          }
+          const data2 = bufferUtil.concat(
+            this._inflate[kBuffers],
+            this._inflate[kTotalLength]
+          );
+          if (this._inflate._readableState.endEmitted) {
+            this._inflate.close();
+            this._inflate = null;
+          } else {
+            this._inflate[kTotalLength] = 0;
+            this._inflate[kBuffers] = [];
+            if (fin && this.params[`${endpoint}_no_context_takeover`]) {
+              this._inflate.reset();
+            }
+          }
+          callback(null, data2);
+        });
+      }
+      /**
+       * Compress data.
+       *
+       * @param {(Buffer|String)} data Data to compress
+       * @param {Boolean} fin Specifies whether or not this is the last fragment
+       * @param {Function} callback Callback
+       * @private
+       */
+      _compress(data, fin, callback) {
+        const endpoint = this._isServer ? "server" : "client";
+        if (!this._deflate) {
+          const key = `${endpoint}_max_window_bits`;
+          const windowBits = typeof this.params[key] !== "number" ? zlib.Z_DEFAULT_WINDOWBITS : this.params[key];
+          this._deflate = zlib.createDeflateRaw({
+            ...this._options.zlibDeflateOptions,
+            windowBits
+          });
+          this._deflate[kTotalLength] = 0;
+          this._deflate[kBuffers] = [];
+          this._deflate.on("data", deflateOnData);
+        }
+        this._deflate[kCallback] = callback;
+        this._deflate.write(data);
+        this._deflate.flush(zlib.Z_SYNC_FLUSH, () => {
+          if (!this._deflate) {
+            return;
+          }
+          let data2 = bufferUtil.concat(
+            this._deflate[kBuffers],
+            this._deflate[kTotalLength]
+          );
+          if (fin) {
+            data2 = new FastBuffer(data2.buffer, data2.byteOffset, data2.length - 4);
+          }
+          this._deflate[kCallback] = null;
+          this._deflate[kTotalLength] = 0;
+          this._deflate[kBuffers] = [];
+          if (fin && this.params[`${endpoint}_no_context_takeover`]) {
+            this._deflate.reset();
+          }
+          callback(null, data2);
+        });
+      }
+    };
+    module.exports = PerMessageDeflate2;
+    function deflateOnData(chunk) {
+      this[kBuffers].push(chunk);
+      this[kTotalLength] += chunk.length;
+    }
+    function inflateOnData(chunk) {
+      this[kTotalLength] += chunk.length;
+      if (this[kPerMessageDeflate]._maxPayload < 1 || this[kTotalLength] <= this[kPerMessageDeflate]._maxPayload) {
+        this[kBuffers].push(chunk);
+        return;
+      }
+      this[kError] = new RangeError("Max payload size exceeded");
+      this[kError].code = "WS_ERR_UNSUPPORTED_MESSAGE_LENGTH";
+      this[kError][kStatusCode] = 1009;
+      this.removeListener("data", inflateOnData);
+      this.reset();
+    }
+    function inflateOnError(err) {
+      this[kPerMessageDeflate]._inflate = null;
+      if (this[kError]) {
+        this[kCallback](this[kError]);
+        return;
+      }
+      err[kStatusCode] = 1007;
+      this[kCallback](err);
+    }
+  }
+});
+
+// node_modules/ws/lib/validation.js
+var require_validation2 = __commonJS({
+  "node_modules/ws/lib/validation.js"(exports, module) {
+    "use strict";
+    var { isUtf8 } = __require("buffer");
+    var { hasBlob } = require_constants2();
+    var tokenChars = [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      // 0 - 15
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      // 16 - 31
+      0,
+      1,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      1,
+      1,
+      0,
+      1,
+      1,
+      0,
+      // 32 - 47
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      // 48 - 63
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      // 64 - 79
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0,
+      1,
+      1,
+      // 80 - 95
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      // 96 - 111
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0
+      // 112 - 127
+    ];
+    function isValidStatusCode(code) {
+      return code >= 1e3 && code <= 1014 && code !== 1004 && code !== 1005 && code !== 1006 || code >= 3e3 && code <= 4999;
+    }
+    function _isValidUTF8(buf) {
+      const len = buf.length;
+      let i = 0;
+      while (i < len) {
+        if ((buf[i] & 128) === 0) {
+          i++;
+        } else if ((buf[i] & 224) === 192) {
+          if (i + 1 === len || (buf[i + 1] & 192) !== 128 || (buf[i] & 254) === 192) {
+            return false;
+          }
+          i += 2;
+        } else if ((buf[i] & 240) === 224) {
+          if (i + 2 >= len || (buf[i + 1] & 192) !== 128 || (buf[i + 2] & 192) !== 128 || buf[i] === 224 && (buf[i + 1] & 224) === 128 || // Overlong
+          buf[i] === 237 && (buf[i + 1] & 224) === 160) {
+            return false;
+          }
+          i += 3;
+        } else if ((buf[i] & 248) === 240) {
+          if (i + 3 >= len || (buf[i + 1] & 192) !== 128 || (buf[i + 2] & 192) !== 128 || (buf[i + 3] & 192) !== 128 || buf[i] === 240 && (buf[i + 1] & 240) === 128 || // Overlong
+          buf[i] === 244 && buf[i + 1] > 143 || buf[i] > 244) {
+            return false;
+          }
+          i += 4;
+        } else {
+          return false;
+        }
+      }
+      return true;
+    }
+    function isBlob(value) {
+      return hasBlob && typeof value === "object" && typeof value.arrayBuffer === "function" && typeof value.type === "string" && typeof value.stream === "function" && (value[Symbol.toStringTag] === "Blob" || value[Symbol.toStringTag] === "File");
+    }
+    module.exports = {
+      isBlob,
+      isValidStatusCode,
+      isValidUTF8: _isValidUTF8,
+      tokenChars
+    };
+    if (isUtf8) {
+      module.exports.isValidUTF8 = function(buf) {
+        return buf.length < 24 ? _isValidUTF8(buf) : isUtf8(buf);
+      };
+    } else if (!process.env.WS_NO_UTF_8_VALIDATE) {
+      try {
+        const isValidUTF8 = __require("utf-8-validate");
+        module.exports.isValidUTF8 = function(buf) {
+          return buf.length < 32 ? _isValidUTF8(buf) : isValidUTF8(buf);
+        };
+      } catch (e) {
+      }
+    }
+  }
+});
+
+// node_modules/ws/lib/receiver.js
+var require_receiver = __commonJS({
+  "node_modules/ws/lib/receiver.js"(exports, module) {
+    "use strict";
+    var { Writable } = __require("stream");
+    var PerMessageDeflate2 = require_permessage_deflate();
+    var {
+      BINARY_TYPES,
+      EMPTY_BUFFER,
+      kStatusCode,
+      kWebSocket
+    } = require_constants2();
+    var { concat, toArrayBuffer, unmask } = require_buffer_util();
+    var { isValidStatusCode, isValidUTF8 } = require_validation2();
+    var FastBuffer = Buffer[Symbol.species];
+    var GET_INFO = 0;
+    var GET_PAYLOAD_LENGTH_16 = 1;
+    var GET_PAYLOAD_LENGTH_64 = 2;
+    var GET_MASK = 3;
+    var GET_DATA = 4;
+    var INFLATING = 5;
+    var DEFER_EVENT = 6;
+    var Receiver2 = class extends Writable {
+      /**
+       * Creates a Receiver instance.
+       *
+       * @param {Object} [options] Options object
+       * @param {Boolean} [options.allowSynchronousEvents=true] Specifies whether
+       *     any of the `'message'`, `'ping'`, and `'pong'` events can be emitted
+       *     multiple times in the same tick
+       * @param {String} [options.binaryType=nodebuffer] The type for binary data
+       * @param {Object} [options.extensions] An object containing the negotiated
+       *     extensions
+       * @param {Boolean} [options.isServer=false] Specifies whether to operate in
+       *     client or server mode
+       * @param {Number} [options.maxBufferedChunks=0] The maximum number of
+       *     buffered data chunks
+       * @param {Number} [options.maxFragments=0] The maximum number of message
+       *     fragments
+       * @param {Number} [options.maxPayload=0] The maximum allowed message length
+       * @param {Boolean} [options.skipUTF8Validation=false] Specifies whether or
+       *     not to skip UTF-8 validation for text and close messages
+       */
+      constructor(options = {}) {
+        super();
+        this._allowSynchronousEvents = options.allowSynchronousEvents !== void 0 ? options.allowSynchronousEvents : true;
+        this._binaryType = options.binaryType || BINARY_TYPES[0];
+        this._extensions = options.extensions || {};
+        this._isServer = !!options.isServer;
+        this._maxBufferedChunks = options.maxBufferedChunks | 0;
+        this._maxFragments = options.maxFragments | 0;
+        this._maxPayload = options.maxPayload | 0;
+        this._skipUTF8Validation = !!options.skipUTF8Validation;
+        this[kWebSocket] = void 0;
+        this._bufferedBytes = 0;
+        this._buffers = [];
+        this._compressed = false;
+        this._payloadLength = 0;
+        this._mask = void 0;
+        this._fragmented = 0;
+        this._masked = false;
+        this._fin = false;
+        this._opcode = 0;
+        this._totalPayloadLength = 0;
+        this._messageLength = 0;
+        this._numFragments = 0;
+        this._fragments = [];
+        this._errored = false;
+        this._loop = false;
+        this._state = GET_INFO;
+      }
+      /**
+       * Implements `Writable.prototype._write()`.
+       *
+       * @param {Buffer} chunk The chunk of data to write
+       * @param {String} encoding The character encoding of `chunk`
+       * @param {Function} cb Callback
+       * @private
+       */
+      _write(chunk, encoding, cb) {
+        if (this._opcode === 8 && this._state == GET_INFO) return cb();
+        if (this._maxBufferedChunks > 0 && this._buffers.length >= this._maxBufferedChunks) {
+          cb(
+            this.createError(
+              RangeError,
+              "Too many buffered chunks",
+              false,
+              1008,
+              "WS_ERR_TOO_MANY_BUFFERED_PARTS"
+            )
+          );
+          return;
+        }
+        this._bufferedBytes += chunk.length;
+        this._buffers.push(chunk);
+        this.startLoop(cb);
+      }
+      /**
+       * Consumes `n` bytes from the buffered data.
+       *
+       * @param {Number} n The number of bytes to consume
+       * @return {Buffer} The consumed bytes
+       * @private
+       */
+      consume(n) {
+        this._bufferedBytes -= n;
+        if (n === this._buffers[0].length) return this._buffers.shift();
+        if (n < this._buffers[0].length) {
+          const buf = this._buffers[0];
+          this._buffers[0] = new FastBuffer(
+            buf.buffer,
+            buf.byteOffset + n,
+            buf.length - n
+          );
+          return new FastBuffer(buf.buffer, buf.byteOffset, n);
+        }
+        const dst = Buffer.allocUnsafe(n);
+        do {
+          const buf = this._buffers[0];
+          const offset = dst.length - n;
+          if (n >= buf.length) {
+            dst.set(this._buffers.shift(), offset);
+          } else {
+            dst.set(new Uint8Array(buf.buffer, buf.byteOffset, n), offset);
+            this._buffers[0] = new FastBuffer(
+              buf.buffer,
+              buf.byteOffset + n,
+              buf.length - n
+            );
+          }
+          n -= buf.length;
+        } while (n > 0);
+        return dst;
+      }
+      /**
+       * Starts the parsing loop.
+       *
+       * @param {Function} cb Callback
+       * @private
+       */
+      startLoop(cb) {
+        this._loop = true;
+        do {
+          switch (this._state) {
+            case GET_INFO:
+              this.getInfo(cb);
+              break;
+            case GET_PAYLOAD_LENGTH_16:
+              this.getPayloadLength16(cb);
+              break;
+            case GET_PAYLOAD_LENGTH_64:
+              this.getPayloadLength64(cb);
+              break;
+            case GET_MASK:
+              this.getMask();
+              break;
+            case GET_DATA:
+              this.getData(cb);
+              break;
+            case INFLATING:
+            case DEFER_EVENT:
+              this._loop = false;
+              return;
+          }
+        } while (this._loop);
+        if (!this._errored) cb();
+      }
+      /**
+       * Reads the first two bytes of a frame.
+       *
+       * @param {Function} cb Callback
+       * @private
+       */
+      getInfo(cb) {
+        if (this._bufferedBytes < 2) {
+          this._loop = false;
+          return;
+        }
+        let buf = this._buffers[0];
+        if (buf.length > 2) {
+          this._bufferedBytes -= 2;
+          this._buffers[0] = new FastBuffer(
+            buf.buffer,
+            buf.byteOffset + 2,
+            buf.length - 2
+          );
+        } else {
+          buf = this.consume(2);
+        }
+        if ((buf[0] & 48) !== 0) {
+          const error2 = this.createError(
+            RangeError,
+            "RSV2 and RSV3 must be clear",
+            true,
+            1002,
+            "WS_ERR_UNEXPECTED_RSV_2_3"
+          );
+          cb(error2);
+          return;
+        }
+        const compressed = (buf[0] & 64) === 64;
+        if (compressed && !this._extensions[PerMessageDeflate2.extensionName]) {
+          const error2 = this.createError(
+            RangeError,
+            "RSV1 must be clear",
+            true,
+            1002,
+            "WS_ERR_UNEXPECTED_RSV_1"
+          );
+          cb(error2);
+          return;
+        }
+        this._fin = (buf[0] & 128) === 128;
+        this._opcode = buf[0] & 15;
+        this._payloadLength = buf[1] & 127;
+        if (this._opcode === 0) {
+          if (compressed) {
+            const error2 = this.createError(
+              RangeError,
+              "RSV1 must be clear",
+              true,
+              1002,
+              "WS_ERR_UNEXPECTED_RSV_1"
+            );
+            cb(error2);
+            return;
+          }
+          if (!this._fragmented) {
+            const error2 = this.createError(
+              RangeError,
+              "invalid opcode 0",
+              true,
+              1002,
+              "WS_ERR_INVALID_OPCODE"
+            );
+            cb(error2);
+            return;
+          }
+          this._opcode = this._fragmented;
+        } else if (this._opcode === 1 || this._opcode === 2) {
+          if (this._fragmented) {
+            const error2 = this.createError(
+              RangeError,
+              `invalid opcode ${this._opcode}`,
+              true,
+              1002,
+              "WS_ERR_INVALID_OPCODE"
+            );
+            cb(error2);
+            return;
+          }
+          this._compressed = compressed;
+        } else if (this._opcode > 7 && this._opcode < 11) {
+          if (!this._fin) {
+            const error2 = this.createError(
+              RangeError,
+              "FIN must be set",
+              true,
+              1002,
+              "WS_ERR_EXPECTED_FIN"
+            );
+            cb(error2);
+            return;
+          }
+          if (compressed) {
+            const error2 = this.createError(
+              RangeError,
+              "RSV1 must be clear",
+              true,
+              1002,
+              "WS_ERR_UNEXPECTED_RSV_1"
+            );
+            cb(error2);
+            return;
+          }
+          if (this._payloadLength > 125 || this._opcode === 8 && this._payloadLength === 1) {
+            const error2 = this.createError(
+              RangeError,
+              `invalid payload length ${this._payloadLength}`,
+              true,
+              1002,
+              "WS_ERR_INVALID_CONTROL_PAYLOAD_LENGTH"
+            );
+            cb(error2);
+            return;
+          }
+        } else {
+          const error2 = this.createError(
+            RangeError,
+            `invalid opcode ${this._opcode}`,
+            true,
+            1002,
+            "WS_ERR_INVALID_OPCODE"
+          );
+          cb(error2);
+          return;
+        }
+        if (!this._fin && !this._fragmented) this._fragmented = this._opcode;
+        this._masked = (buf[1] & 128) === 128;
+        if (this._isServer) {
+          if (!this._masked) {
+            const error2 = this.createError(
+              RangeError,
+              "MASK must be set",
+              true,
+              1002,
+              "WS_ERR_EXPECTED_MASK"
+            );
+            cb(error2);
+            return;
+          }
+        } else if (this._masked) {
+          const error2 = this.createError(
+            RangeError,
+            "MASK must be clear",
+            true,
+            1002,
+            "WS_ERR_UNEXPECTED_MASK"
+          );
+          cb(error2);
+          return;
+        }
+        if (this._payloadLength === 126) this._state = GET_PAYLOAD_LENGTH_16;
+        else if (this._payloadLength === 127) this._state = GET_PAYLOAD_LENGTH_64;
+        else this.haveLength(cb);
+      }
+      /**
+       * Gets extended payload length (7+16).
+       *
+       * @param {Function} cb Callback
+       * @private
+       */
+      getPayloadLength16(cb) {
+        if (this._bufferedBytes < 2) {
+          this._loop = false;
+          return;
+        }
+        this._payloadLength = this.consume(2).readUInt16BE(0);
+        this.haveLength(cb);
+      }
+      /**
+       * Gets extended payload length (7+64).
+       *
+       * @param {Function} cb Callback
+       * @private
+       */
+      getPayloadLength64(cb) {
+        if (this._bufferedBytes < 8) {
+          this._loop = false;
+          return;
+        }
+        const buf = this.consume(8);
+        const num3 = buf.readUInt32BE(0);
+        if (num3 > Math.pow(2, 53 - 32) - 1) {
+          const error2 = this.createError(
+            RangeError,
+            "Unsupported WebSocket frame: payload length > 2^53 - 1",
+            false,
+            1009,
+            "WS_ERR_UNSUPPORTED_DATA_PAYLOAD_LENGTH"
+          );
+          cb(error2);
+          return;
+        }
+        this._payloadLength = num3 * Math.pow(2, 32) + buf.readUInt32BE(4);
+        this.haveLength(cb);
+      }
+      /**
+       * Payload length has been read.
+       *
+       * @param {Function} cb Callback
+       * @private
+       */
+      haveLength(cb) {
+        if (this._payloadLength && this._opcode < 8) {
+          this._totalPayloadLength += this._payloadLength;
+          if (this._totalPayloadLength > this._maxPayload && this._maxPayload > 0) {
+            const error2 = this.createError(
+              RangeError,
+              "Max payload size exceeded",
+              false,
+              1009,
+              "WS_ERR_UNSUPPORTED_MESSAGE_LENGTH"
+            );
+            cb(error2);
+            return;
+          }
+        }
+        if (this._masked) this._state = GET_MASK;
+        else this._state = GET_DATA;
+      }
+      /**
+       * Reads mask bytes.
+       *
+       * @private
+       */
+      getMask() {
+        if (this._bufferedBytes < 4) {
+          this._loop = false;
+          return;
+        }
+        this._mask = this.consume(4);
+        this._state = GET_DATA;
+      }
+      /**
+       * Reads data bytes.
+       *
+       * @param {Function} cb Callback
+       * @private
+       */
+      getData(cb) {
+        let data = EMPTY_BUFFER;
+        if (this._payloadLength) {
+          if (this._bufferedBytes < this._payloadLength) {
+            this._loop = false;
+            return;
+          }
+          data = this.consume(this._payloadLength);
+          if (this._masked && (this._mask[0] | this._mask[1] | this._mask[2] | this._mask[3]) !== 0) {
+            unmask(data, this._mask);
+          }
+        }
+        this._mask = void 0;
+        if (this._opcode > 7) {
+          this.controlMessage(data, cb);
+          return;
+        }
+        if (this._maxFragments > 0 && ++this._numFragments > this._maxFragments) {
+          const error2 = this.createError(
+            RangeError,
+            "Too many message fragments",
+            false,
+            1008,
+            "WS_ERR_TOO_MANY_BUFFERED_PARTS"
+          );
+          cb(error2);
+          return;
+        }
+        if (this._compressed) {
+          this._state = INFLATING;
+          this.decompress(data, cb);
+          return;
+        }
+        if (data.length) {
+          this._messageLength = this._totalPayloadLength;
+          this._fragments.push(data);
+        }
+        this.dataMessage(cb);
+      }
+      /**
+       * Decompresses data.
+       *
+       * @param {Buffer} data Compressed data
+       * @param {Function} cb Callback
+       * @private
+       */
+      decompress(data, cb) {
+        const perMessageDeflate = this._extensions[PerMessageDeflate2.extensionName];
+        perMessageDeflate.decompress(data, this._fin, (err, buf) => {
+          if (err) return cb(err);
+          if (buf.length) {
+            this._messageLength += buf.length;
+            if (this._messageLength > this._maxPayload && this._maxPayload > 0) {
+              const error2 = this.createError(
+                RangeError,
+                "Max payload size exceeded",
+                false,
+                1009,
+                "WS_ERR_UNSUPPORTED_MESSAGE_LENGTH"
+              );
+              cb(error2);
+              return;
+            }
+            this._fragments.push(buf);
+          }
+          this.dataMessage(cb);
+          if (this._state === GET_INFO) this.startLoop(cb);
+        });
+      }
+      /**
+       * Handles a data message.
+       *
+       * @param {Function} cb Callback
+       * @private
+       */
+      dataMessage(cb) {
+        if (!this._fin) {
+          this._state = GET_INFO;
+          return;
+        }
+        const messageLength = this._messageLength;
+        const fragments = this._fragments;
+        this._totalPayloadLength = 0;
+        this._messageLength = 0;
+        this._fragmented = 0;
+        this._numFragments = 0;
+        this._fragments = [];
+        if (this._opcode === 2) {
+          let data;
+          if (this._binaryType === "nodebuffer") {
+            data = concat(fragments, messageLength);
+          } else if (this._binaryType === "arraybuffer") {
+            data = toArrayBuffer(concat(fragments, messageLength));
+          } else if (this._binaryType === "blob") {
+            data = new Blob(fragments);
+          } else {
+            data = fragments;
+          }
+          if (this._allowSynchronousEvents) {
+            this.emit("message", data, true);
+            this._state = GET_INFO;
+          } else {
+            this._state = DEFER_EVENT;
+            setImmediate(() => {
+              this.emit("message", data, true);
+              this._state = GET_INFO;
+              this.startLoop(cb);
+            });
+          }
+        } else {
+          const buf = concat(fragments, messageLength);
+          if (!this._skipUTF8Validation && !isValidUTF8(buf)) {
+            const error2 = this.createError(
+              Error,
+              "invalid UTF-8 sequence",
+              true,
+              1007,
+              "WS_ERR_INVALID_UTF8"
+            );
+            cb(error2);
+            return;
+          }
+          if (this._state === INFLATING || this._allowSynchronousEvents) {
+            this.emit("message", buf, false);
+            this._state = GET_INFO;
+          } else {
+            this._state = DEFER_EVENT;
+            setImmediate(() => {
+              this.emit("message", buf, false);
+              this._state = GET_INFO;
+              this.startLoop(cb);
+            });
+          }
+        }
+      }
+      /**
+       * Handles a control message.
+       *
+       * @param {Buffer} data Data to handle
+       * @return {(Error|RangeError|undefined)} A possible error
+       * @private
+       */
+      controlMessage(data, cb) {
+        if (this._opcode === 8) {
+          if (data.length === 0) {
+            this._loop = false;
+            this.emit("conclude", 1005, EMPTY_BUFFER);
+            this.end();
+          } else {
+            const code = data.readUInt16BE(0);
+            if (!isValidStatusCode(code)) {
+              const error2 = this.createError(
+                RangeError,
+                `invalid status code ${code}`,
+                true,
+                1002,
+                "WS_ERR_INVALID_CLOSE_CODE"
+              );
+              cb(error2);
+              return;
+            }
+            const buf = new FastBuffer(
+              data.buffer,
+              data.byteOffset + 2,
+              data.length - 2
+            );
+            if (!this._skipUTF8Validation && !isValidUTF8(buf)) {
+              const error2 = this.createError(
+                Error,
+                "invalid UTF-8 sequence",
+                true,
+                1007,
+                "WS_ERR_INVALID_UTF8"
+              );
+              cb(error2);
+              return;
+            }
+            this._loop = false;
+            this.emit("conclude", code, buf);
+            this.end();
+          }
+          this._state = GET_INFO;
+          return;
+        }
+        if (this._allowSynchronousEvents) {
+          this.emit(this._opcode === 9 ? "ping" : "pong", data);
+          this._state = GET_INFO;
+        } else {
+          this._state = DEFER_EVENT;
+          setImmediate(() => {
+            this.emit(this._opcode === 9 ? "ping" : "pong", data);
+            this._state = GET_INFO;
+            this.startLoop(cb);
+          });
+        }
+      }
+      /**
+       * Builds an error object.
+       *
+       * @param {function(new:Error|RangeError)} ErrorCtor The error constructor
+       * @param {String} message The error message
+       * @param {Boolean} prefix Specifies whether or not to add a default prefix to
+       *     `message`
+       * @param {Number} statusCode The status code
+       * @param {String} errorCode The exposed error code
+       * @return {(Error|RangeError)} The error
+       * @private
+       */
+      createError(ErrorCtor, message, prefix, statusCode, errorCode) {
+        this._loop = false;
+        this._errored = true;
+        const err = new ErrorCtor(
+          prefix ? `Invalid WebSocket frame: ${message}` : message
+        );
+        Error.captureStackTrace(err, this.createError);
+        err.code = errorCode;
+        err[kStatusCode] = statusCode;
+        return err;
+      }
+    };
+    module.exports = Receiver2;
+  }
+});
+
+// node_modules/ws/lib/sender.js
+var require_sender = __commonJS({
+  "node_modules/ws/lib/sender.js"(exports, module) {
+    "use strict";
+    var { Duplex } = __require("stream");
+    var { randomFillSync } = __require("crypto");
+    var {
+      types: { isUint8Array }
+    } = __require("util");
+    var PerMessageDeflate2 = require_permessage_deflate();
+    var { EMPTY_BUFFER, kWebSocket, NOOP } = require_constants2();
+    var { isBlob, isValidStatusCode } = require_validation2();
+    var { mask: applyMask, toBuffer } = require_buffer_util();
+    var kByteLength = /* @__PURE__ */ Symbol("kByteLength");
+    var maskBuffer = Buffer.alloc(4);
+    var RANDOM_POOL_SIZE = 8 * 1024;
+    var randomPool;
+    var randomPoolPointer = RANDOM_POOL_SIZE;
+    var DEFAULT = 0;
+    var DEFLATING = 1;
+    var GET_BLOB_DATA = 2;
+    var Sender2 = class _Sender {
+      /**
+       * Creates a Sender instance.
+       *
+       * @param {Duplex} socket The connection socket
+       * @param {Object} [extensions] An object containing the negotiated extensions
+       * @param {Function} [generateMask] The function used to generate the masking
+       *     key
+       */
+      constructor(socket, extensions, generateMask) {
+        this._extensions = extensions || {};
+        if (generateMask) {
+          this._generateMask = generateMask;
+          this._maskBuffer = Buffer.alloc(4);
+        }
+        this._socket = socket;
+        this._firstFragment = true;
+        this._compress = false;
+        this._bufferedBytes = 0;
+        this._queue = [];
+        this._state = DEFAULT;
+        this.onerror = NOOP;
+        this[kWebSocket] = void 0;
+      }
+      /**
+       * Frames a piece of data according to the HyBi WebSocket protocol.
+       *
+       * @param {(Buffer|String)} data The data to frame
+       * @param {Object} options Options object
+       * @param {Boolean} [options.fin=false] Specifies whether or not to set the
+       *     FIN bit
+       * @param {Function} [options.generateMask] The function used to generate the
+       *     masking key
+       * @param {Boolean} [options.mask=false] Specifies whether or not to mask
+       *     `data`
+       * @param {Buffer} [options.maskBuffer] The buffer used to store the masking
+       *     key
+       * @param {Number} options.opcode The opcode
+       * @param {Boolean} [options.readOnly=false] Specifies whether `data` can be
+       *     modified
+       * @param {Boolean} [options.rsv1=false] Specifies whether or not to set the
+       *     RSV1 bit
+       * @return {(Buffer|String)[]} The framed data
+       * @public
+       */
+      static frame(data, options) {
+        let mask;
+        let merge2 = false;
+        let offset = 2;
+        let skipMasking = false;
+        if (options.mask) {
+          mask = options.maskBuffer || maskBuffer;
+          if (options.generateMask) {
+            options.generateMask(mask);
+          } else {
+            if (randomPoolPointer === RANDOM_POOL_SIZE) {
+              if (randomPool === void 0) {
+                randomPool = Buffer.alloc(RANDOM_POOL_SIZE);
+              }
+              randomFillSync(randomPool, 0, RANDOM_POOL_SIZE);
+              randomPoolPointer = 0;
+            }
+            mask[0] = randomPool[randomPoolPointer++];
+            mask[1] = randomPool[randomPoolPointer++];
+            mask[2] = randomPool[randomPoolPointer++];
+            mask[3] = randomPool[randomPoolPointer++];
+          }
+          skipMasking = (mask[0] | mask[1] | mask[2] | mask[3]) === 0;
+          offset = 6;
+        }
+        let dataLength;
+        if (typeof data === "string") {
+          if ((!options.mask || skipMasking) && options[kByteLength] !== void 0) {
+            dataLength = options[kByteLength];
+          } else {
+            data = Buffer.from(data);
+            dataLength = data.length;
+          }
+        } else {
+          dataLength = data.length;
+          merge2 = options.mask && options.readOnly && !skipMasking;
+        }
+        let payloadLength = dataLength;
+        if (dataLength >= 65536) {
+          offset += 8;
+          payloadLength = 127;
+        } else if (dataLength > 125) {
+          offset += 2;
+          payloadLength = 126;
+        }
+        const target = Buffer.allocUnsafe(merge2 ? dataLength + offset : offset);
+        target[0] = options.fin ? options.opcode | 128 : options.opcode;
+        if (options.rsv1) target[0] |= 64;
+        target[1] = payloadLength;
+        if (payloadLength === 126) {
+          target.writeUInt16BE(dataLength, 2);
+        } else if (payloadLength === 127) {
+          target[2] = target[3] = 0;
+          target.writeUIntBE(dataLength, 4, 6);
+        }
+        if (!options.mask) {
+          return dataLength ? [target, data] : [target];
+        }
+        target[1] |= 128;
+        target[offset - 4] = mask[0];
+        target[offset - 3] = mask[1];
+        target[offset - 2] = mask[2];
+        target[offset - 1] = mask[3];
+        if (!dataLength) return [target];
+        if (skipMasking) return [target, data];
+        if (merge2) {
+          applyMask(data, mask, target, offset, dataLength);
+          return [target];
+        }
+        applyMask(data, mask, data, 0, dataLength);
+        return [target, data];
+      }
+      /**
+       * Sends a close message to the other peer.
+       *
+       * @param {Number} [code] The status code component of the body
+       * @param {(String|Buffer)} [data] The message component of the body
+       * @param {Boolean} [mask=false] Specifies whether or not to mask the message
+       * @param {Function} [cb] Callback
+       * @public
+       */
+      close(code, data, mask, cb) {
+        let buf;
+        if (code === void 0) {
+          buf = EMPTY_BUFFER;
+        } else if (typeof code !== "number" || !isValidStatusCode(code)) {
+          throw new TypeError("First argument must be a valid error code number");
+        } else if (data === void 0 || !data.length) {
+          buf = Buffer.allocUnsafe(2);
+          buf.writeUInt16BE(code, 0);
+        } else {
+          const length = Buffer.byteLength(data);
+          if (length > 123) {
+            throw new RangeError("The message must not be greater than 123 bytes");
+          }
+          buf = Buffer.allocUnsafe(2 + length);
+          buf.writeUInt16BE(code, 0);
+          if (typeof data === "string") {
+            buf.write(data, 2);
+          } else if (isUint8Array(data)) {
+            buf.set(data, 2);
+          } else {
+            throw new TypeError("Second argument must be a string or a Uint8Array");
+          }
+        }
+        const options = {
+          [kByteLength]: buf.length,
+          fin: true,
+          generateMask: this._generateMask,
+          mask,
+          maskBuffer: this._maskBuffer,
+          opcode: 8,
+          readOnly: false,
+          rsv1: false
+        };
+        if (this._state !== DEFAULT) {
+          this.enqueue([this.dispatch, buf, false, options, cb]);
+        } else {
+          this.sendFrame(_Sender.frame(buf, options), cb);
+        }
+      }
+      /**
+       * Sends a ping message to the other peer.
+       *
+       * @param {*} data The message to send
+       * @param {Boolean} [mask=false] Specifies whether or not to mask `data`
+       * @param {Function} [cb] Callback
+       * @public
+       */
+      ping(data, mask, cb) {
+        let byteLength;
+        let readOnly;
+        if (typeof data === "string") {
+          byteLength = Buffer.byteLength(data);
+          readOnly = false;
+        } else if (isBlob(data)) {
+          byteLength = data.size;
+          readOnly = false;
+        } else {
+          data = toBuffer(data);
+          byteLength = data.length;
+          readOnly = toBuffer.readOnly;
+        }
+        if (byteLength > 125) {
+          throw new RangeError("The data size must not be greater than 125 bytes");
+        }
+        const options = {
+          [kByteLength]: byteLength,
+          fin: true,
+          generateMask: this._generateMask,
+          mask,
+          maskBuffer: this._maskBuffer,
+          opcode: 9,
+          readOnly,
+          rsv1: false
+        };
+        if (isBlob(data)) {
+          if (this._state !== DEFAULT) {
+            this.enqueue([this.getBlobData, data, false, options, cb]);
+          } else {
+            this.getBlobData(data, false, options, cb);
+          }
+        } else if (this._state !== DEFAULT) {
+          this.enqueue([this.dispatch, data, false, options, cb]);
+        } else {
+          this.sendFrame(_Sender.frame(data, options), cb);
+        }
+      }
+      /**
+       * Sends a pong message to the other peer.
+       *
+       * @param {*} data The message to send
+       * @param {Boolean} [mask=false] Specifies whether or not to mask `data`
+       * @param {Function} [cb] Callback
+       * @public
+       */
+      pong(data, mask, cb) {
+        let byteLength;
+        let readOnly;
+        if (typeof data === "string") {
+          byteLength = Buffer.byteLength(data);
+          readOnly = false;
+        } else if (isBlob(data)) {
+          byteLength = data.size;
+          readOnly = false;
+        } else {
+          data = toBuffer(data);
+          byteLength = data.length;
+          readOnly = toBuffer.readOnly;
+        }
+        if (byteLength > 125) {
+          throw new RangeError("The data size must not be greater than 125 bytes");
+        }
+        const options = {
+          [kByteLength]: byteLength,
+          fin: true,
+          generateMask: this._generateMask,
+          mask,
+          maskBuffer: this._maskBuffer,
+          opcode: 10,
+          readOnly,
+          rsv1: false
+        };
+        if (isBlob(data)) {
+          if (this._state !== DEFAULT) {
+            this.enqueue([this.getBlobData, data, false, options, cb]);
+          } else {
+            this.getBlobData(data, false, options, cb);
+          }
+        } else if (this._state !== DEFAULT) {
+          this.enqueue([this.dispatch, data, false, options, cb]);
+        } else {
+          this.sendFrame(_Sender.frame(data, options), cb);
+        }
+      }
+      /**
+       * Sends a data message to the other peer.
+       *
+       * @param {*} data The message to send
+       * @param {Object} options Options object
+       * @param {Boolean} [options.binary=false] Specifies whether `data` is binary
+       *     or text
+       * @param {Boolean} [options.compress=false] Specifies whether or not to
+       *     compress `data`
+       * @param {Boolean} [options.fin=false] Specifies whether the fragment is the
+       *     last one
+       * @param {Boolean} [options.mask=false] Specifies whether or not to mask
+       *     `data`
+       * @param {Function} [cb] Callback
+       * @public
+       */
+      send(data, options, cb) {
+        const perMessageDeflate = this._extensions[PerMessageDeflate2.extensionName];
+        let opcode = options.binary ? 2 : 1;
+        let rsv1 = options.compress;
+        let byteLength;
+        let readOnly;
+        if (typeof data === "string") {
+          byteLength = Buffer.byteLength(data);
+          readOnly = false;
+        } else if (isBlob(data)) {
+          byteLength = data.size;
+          readOnly = false;
+        } else {
+          data = toBuffer(data);
+          byteLength = data.length;
+          readOnly = toBuffer.readOnly;
+        }
+        if (this._firstFragment) {
+          this._firstFragment = false;
+          if (rsv1 && perMessageDeflate && perMessageDeflate.params[perMessageDeflate._isServer ? "server_no_context_takeover" : "client_no_context_takeover"]) {
+            rsv1 = byteLength >= perMessageDeflate._threshold;
+          }
+          this._compress = rsv1;
+        } else {
+          rsv1 = false;
+          opcode = 0;
+        }
+        if (options.fin) this._firstFragment = true;
+        const opts = {
+          [kByteLength]: byteLength,
+          fin: options.fin,
+          generateMask: this._generateMask,
+          mask: options.mask,
+          maskBuffer: this._maskBuffer,
+          opcode,
+          readOnly,
+          rsv1
+        };
+        if (isBlob(data)) {
+          if (this._state !== DEFAULT) {
+            this.enqueue([this.getBlobData, data, this._compress, opts, cb]);
+          } else {
+            this.getBlobData(data, this._compress, opts, cb);
+          }
+        } else if (this._state !== DEFAULT) {
+          this.enqueue([this.dispatch, data, this._compress, opts, cb]);
+        } else {
+          this.dispatch(data, this._compress, opts, cb);
+        }
+      }
+      /**
+       * Gets the contents of a blob as binary data.
+       *
+       * @param {Blob} blob The blob
+       * @param {Boolean} [compress=false] Specifies whether or not to compress
+       *     the data
+       * @param {Object} options Options object
+       * @param {Boolean} [options.fin=false] Specifies whether or not to set the
+       *     FIN bit
+       * @param {Function} [options.generateMask] The function used to generate the
+       *     masking key
+       * @param {Boolean} [options.mask=false] Specifies whether or not to mask
+       *     `data`
+       * @param {Buffer} [options.maskBuffer] The buffer used to store the masking
+       *     key
+       * @param {Number} options.opcode The opcode
+       * @param {Boolean} [options.readOnly=false] Specifies whether `data` can be
+       *     modified
+       * @param {Boolean} [options.rsv1=false] Specifies whether or not to set the
+       *     RSV1 bit
+       * @param {Function} [cb] Callback
+       * @private
+       */
+      getBlobData(blob, compress, options, cb) {
+        this._bufferedBytes += options[kByteLength];
+        this._state = GET_BLOB_DATA;
+        blob.arrayBuffer().then((arrayBuffer) => {
+          if (this._socket.destroyed) {
+            const err = new Error(
+              "The socket was closed while the blob was being read"
+            );
+            process.nextTick(callCallbacks, this, err, cb);
+            return;
+          }
+          this._bufferedBytes -= options[kByteLength];
+          const data = toBuffer(arrayBuffer);
+          if (!compress) {
+            this._state = DEFAULT;
+            this.sendFrame(_Sender.frame(data, options), cb);
+            this.dequeue();
+          } else {
+            this.dispatch(data, compress, options, cb);
+          }
+        }).catch((err) => {
+          process.nextTick(onError, this, err, cb);
+        });
+      }
+      /**
+       * Dispatches a message.
+       *
+       * @param {(Buffer|String)} data The message to send
+       * @param {Boolean} [compress=false] Specifies whether or not to compress
+       *     `data`
+       * @param {Object} options Options object
+       * @param {Boolean} [options.fin=false] Specifies whether or not to set the
+       *     FIN bit
+       * @param {Function} [options.generateMask] The function used to generate the
+       *     masking key
+       * @param {Boolean} [options.mask=false] Specifies whether or not to mask
+       *     `data`
+       * @param {Buffer} [options.maskBuffer] The buffer used to store the masking
+       *     key
+       * @param {Number} options.opcode The opcode
+       * @param {Boolean} [options.readOnly=false] Specifies whether `data` can be
+       *     modified
+       * @param {Boolean} [options.rsv1=false] Specifies whether or not to set the
+       *     RSV1 bit
+       * @param {Function} [cb] Callback
+       * @private
+       */
+      dispatch(data, compress, options, cb) {
+        if (!compress) {
+          this.sendFrame(_Sender.frame(data, options), cb);
+          return;
+        }
+        const perMessageDeflate = this._extensions[PerMessageDeflate2.extensionName];
+        this._bufferedBytes += options[kByteLength];
+        this._state = DEFLATING;
+        perMessageDeflate.compress(data, options.fin, (_, buf) => {
+          if (this._socket.destroyed) {
+            const err = new Error(
+              "The socket was closed while data was being compressed"
+            );
+            callCallbacks(this, err, cb);
+            return;
+          }
+          this._bufferedBytes -= options[kByteLength];
+          this._state = DEFAULT;
+          options.readOnly = false;
+          this.sendFrame(_Sender.frame(buf, options), cb);
+          this.dequeue();
+        });
+      }
+      /**
+       * Executes queued send operations.
+       *
+       * @private
+       */
+      dequeue() {
+        while (this._state === DEFAULT && this._queue.length) {
+          const params = this._queue.shift();
+          this._bufferedBytes -= params[3][kByteLength];
+          Reflect.apply(params[0], this, params.slice(1));
+        }
+      }
+      /**
+       * Enqueues a send operation.
+       *
+       * @param {Array} params Send operation parameters.
+       * @private
+       */
+      enqueue(params) {
+        this._bufferedBytes += params[3][kByteLength];
+        this._queue.push(params);
+      }
+      /**
+       * Sends a frame.
+       *
+       * @param {(Buffer | String)[]} list The frame to send
+       * @param {Function} [cb] Callback
+       * @private
+       */
+      sendFrame(list2, cb) {
+        if (list2.length === 2) {
+          this._socket.cork();
+          this._socket.write(list2[0]);
+          this._socket.write(list2[1], cb);
+          this._socket.uncork();
+        } else {
+          this._socket.write(list2[0], cb);
+        }
+      }
+    };
+    module.exports = Sender2;
+    function callCallbacks(sender, err, cb) {
+      if (typeof cb === "function") cb(err);
+      for (let i = 0; i < sender._queue.length; i++) {
+        const params = sender._queue[i];
+        const callback = params[params.length - 1];
+        if (typeof callback === "function") callback(err);
+      }
+    }
+    function onError(sender, err, cb) {
+      callCallbacks(sender, err, cb);
+      sender.onerror(err);
+    }
+  }
+});
+
+// node_modules/ws/lib/event-target.js
+var require_event_target = __commonJS({
+  "node_modules/ws/lib/event-target.js"(exports, module) {
+    "use strict";
+    var { kForOnEventAttribute, kListener } = require_constants2();
+    var kCode = /* @__PURE__ */ Symbol("kCode");
+    var kData = /* @__PURE__ */ Symbol("kData");
+    var kError = /* @__PURE__ */ Symbol("kError");
+    var kMessage = /* @__PURE__ */ Symbol("kMessage");
+    var kReason = /* @__PURE__ */ Symbol("kReason");
+    var kTarget = /* @__PURE__ */ Symbol("kTarget");
+    var kType = /* @__PURE__ */ Symbol("kType");
+    var kWasClean = /* @__PURE__ */ Symbol("kWasClean");
+    var Event = class {
+      /**
+       * Create a new `Event`.
+       *
+       * @param {String} type The name of the event
+       * @throws {TypeError} If the `type` argument is not specified
+       */
+      constructor(type) {
+        this[kTarget] = null;
+        this[kType] = type;
+      }
+      /**
+       * @type {*}
+       */
+      get target() {
+        return this[kTarget];
+      }
+      /**
+       * @type {String}
+       */
+      get type() {
+        return this[kType];
+      }
+    };
+    Object.defineProperty(Event.prototype, "target", { enumerable: true });
+    Object.defineProperty(Event.prototype, "type", { enumerable: true });
+    var CloseEvent2 = class extends Event {
+      /**
+       * Create a new `CloseEvent`.
+       *
+       * @param {String} type The name of the event
+       * @param {Object} [options] A dictionary object that allows for setting
+       *     attributes via object members of the same name
+       * @param {Number} [options.code=0] The status code explaining why the
+       *     connection was closed
+       * @param {String} [options.reason=''] A human-readable string explaining why
+       *     the connection was closed
+       * @param {Boolean} [options.wasClean=false] Indicates whether or not the
+       *     connection was cleanly closed
+       */
+      constructor(type, options = {}) {
+        super(type);
+        this[kCode] = options.code === void 0 ? 0 : options.code;
+        this[kReason] = options.reason === void 0 ? "" : options.reason;
+        this[kWasClean] = options.wasClean === void 0 ? false : options.wasClean;
+      }
+      /**
+       * @type {Number}
+       */
+      get code() {
+        return this[kCode];
+      }
+      /**
+       * @type {String}
+       */
+      get reason() {
+        return this[kReason];
+      }
+      /**
+       * @type {Boolean}
+       */
+      get wasClean() {
+        return this[kWasClean];
+      }
+    };
+    Object.defineProperty(CloseEvent2.prototype, "code", { enumerable: true });
+    Object.defineProperty(CloseEvent2.prototype, "reason", { enumerable: true });
+    Object.defineProperty(CloseEvent2.prototype, "wasClean", { enumerable: true });
+    var ErrorEvent = class extends Event {
+      /**
+       * Create a new `ErrorEvent`.
+       *
+       * @param {String} type The name of the event
+       * @param {Object} [options] A dictionary object that allows for setting
+       *     attributes via object members of the same name
+       * @param {*} [options.error=null] The error that generated this event
+       * @param {String} [options.message=''] The error message
+       */
+      constructor(type, options = {}) {
+        super(type);
+        this[kError] = options.error === void 0 ? null : options.error;
+        this[kMessage] = options.message === void 0 ? "" : options.message;
+      }
+      /**
+       * @type {*}
+       */
+      get error() {
+        return this[kError];
+      }
+      /**
+       * @type {String}
+       */
+      get message() {
+        return this[kMessage];
+      }
+    };
+    Object.defineProperty(ErrorEvent.prototype, "error", { enumerable: true });
+    Object.defineProperty(ErrorEvent.prototype, "message", { enumerable: true });
+    var MessageEvent = class extends Event {
+      /**
+       * Create a new `MessageEvent`.
+       *
+       * @param {String} type The name of the event
+       * @param {Object} [options] A dictionary object that allows for setting
+       *     attributes via object members of the same name
+       * @param {*} [options.data=null] The message content
+       */
+      constructor(type, options = {}) {
+        super(type);
+        this[kData] = options.data === void 0 ? null : options.data;
+      }
+      /**
+       * @type {*}
+       */
+      get data() {
+        return this[kData];
+      }
+    };
+    Object.defineProperty(MessageEvent.prototype, "data", { enumerable: true });
+    var EventTarget = {
+      /**
+       * Register an event listener.
+       *
+       * @param {String} type A string representing the event type to listen for
+       * @param {(Function|Object)} handler The listener to add
+       * @param {Object} [options] An options object specifies characteristics about
+       *     the event listener
+       * @param {Boolean} [options.once=false] A `Boolean` indicating that the
+       *     listener should be invoked at most once after being added. If `true`,
+       *     the listener would be automatically removed when invoked.
+       * @public
+       */
+      addEventListener(type, handler, options = {}) {
+        for (const listener of this.listeners(type)) {
+          if (!options[kForOnEventAttribute] && listener[kListener] === handler && !listener[kForOnEventAttribute]) {
+            return;
+          }
+        }
+        let wrapper;
+        if (type === "message") {
+          wrapper = function onMessage(data, isBinary) {
+            const event = new MessageEvent("message", {
+              data: isBinary ? data : data.toString()
+            });
+            event[kTarget] = this;
+            callListener(handler, this, event);
+          };
+        } else if (type === "close") {
+          wrapper = function onClose(code, message) {
+            const event = new CloseEvent2("close", {
+              code,
+              reason: message.toString(),
+              wasClean: this._closeFrameReceived && this._closeFrameSent
+            });
+            event[kTarget] = this;
+            callListener(handler, this, event);
+          };
+        } else if (type === "error") {
+          wrapper = function onError(error2) {
+            const event = new ErrorEvent("error", {
+              error: error2,
+              message: error2.message
+            });
+            event[kTarget] = this;
+            callListener(handler, this, event);
+          };
+        } else if (type === "open") {
+          wrapper = function onOpen() {
+            const event = new Event("open");
+            event[kTarget] = this;
+            callListener(handler, this, event);
+          };
+        } else {
+          return;
+        }
+        wrapper[kForOnEventAttribute] = !!options[kForOnEventAttribute];
+        wrapper[kListener] = handler;
+        if (options.once) {
+          this.once(type, wrapper);
+        } else {
+          this.on(type, wrapper);
+        }
+      },
+      /**
+       * Remove an event listener.
+       *
+       * @param {String} type A string representing the event type to remove
+       * @param {(Function|Object)} handler The listener to remove
+       * @public
+       */
+      removeEventListener(type, handler) {
+        for (const listener of this.listeners(type)) {
+          if (listener[kListener] === handler && !listener[kForOnEventAttribute]) {
+            this.removeListener(type, listener);
+            break;
+          }
+        }
+      }
+    };
+    module.exports = {
+      CloseEvent: CloseEvent2,
+      ErrorEvent,
+      Event,
+      EventTarget,
+      MessageEvent
+    };
+    function callListener(listener, thisArg, event) {
+      if (typeof listener === "object" && listener.handleEvent) {
+        listener.handleEvent.call(listener, event);
+      } else {
+        listener.call(thisArg, event);
+      }
+    }
+  }
+});
+
+// node_modules/ws/lib/extension.js
+var require_extension = __commonJS({
+  "node_modules/ws/lib/extension.js"(exports, module) {
+    "use strict";
+    var { tokenChars } = require_validation2();
+    function push(dest, name, elem) {
+      if (dest[name] === void 0) dest[name] = [elem];
+      else dest[name].push(elem);
+    }
+    function parse3(header) {
+      const offers = /* @__PURE__ */ Object.create(null);
+      let params = /* @__PURE__ */ Object.create(null);
+      let mustUnescape = false;
+      let isEscaping = false;
+      let inQuotes = false;
+      let extensionName;
+      let paramName;
+      let start = -1;
+      let code = -1;
+      let end = -1;
+      let i = 0;
+      for (; i < header.length; i++) {
+        code = header.charCodeAt(i);
+        if (extensionName === void 0) {
+          if (end === -1 && tokenChars[code] === 1) {
+            if (start === -1) start = i;
+          } else if (i !== 0 && (code === 32 || code === 9)) {
+            if (end === -1 && start !== -1) end = i;
+          } else if (code === 59 || code === 44) {
+            if (start === -1) {
+              throw new SyntaxError(`Unexpected character at index ${i}`);
+            }
+            if (end === -1) end = i;
+            const name = header.slice(start, end);
+            if (code === 44) {
+              push(offers, name, params);
+              params = /* @__PURE__ */ Object.create(null);
+            } else {
+              extensionName = name;
+            }
+            start = end = -1;
+          } else {
+            throw new SyntaxError(`Unexpected character at index ${i}`);
+          }
+        } else if (paramName === void 0) {
+          if (end === -1 && tokenChars[code] === 1) {
+            if (start === -1) start = i;
+          } else if (code === 32 || code === 9) {
+            if (end === -1 && start !== -1) end = i;
+          } else if (code === 59 || code === 44) {
+            if (start === -1) {
+              throw new SyntaxError(`Unexpected character at index ${i}`);
+            }
+            if (end === -1) end = i;
+            push(params, header.slice(start, end), true);
+            if (code === 44) {
+              push(offers, extensionName, params);
+              params = /* @__PURE__ */ Object.create(null);
+              extensionName = void 0;
+            }
+            start = end = -1;
+          } else if (code === 61 && start !== -1 && end === -1) {
+            paramName = header.slice(start, i);
+            start = end = -1;
+          } else {
+            throw new SyntaxError(`Unexpected character at index ${i}`);
+          }
+        } else {
+          if (isEscaping) {
+            if (tokenChars[code] !== 1) {
+              throw new SyntaxError(`Unexpected character at index ${i}`);
+            }
+            if (start === -1) start = i;
+            else if (!mustUnescape) mustUnescape = true;
+            isEscaping = false;
+          } else if (inQuotes) {
+            if (tokenChars[code] === 1) {
+              if (start === -1) start = i;
+            } else if (code === 34 && start !== -1) {
+              inQuotes = false;
+              end = i;
+            } else if (code === 92) {
+              isEscaping = true;
+            } else {
+              throw new SyntaxError(`Unexpected character at index ${i}`);
+            }
+          } else if (code === 34 && header.charCodeAt(i - 1) === 61) {
+            inQuotes = true;
+          } else if (end === -1 && tokenChars[code] === 1) {
+            if (start === -1) start = i;
+          } else if (start !== -1 && (code === 32 || code === 9)) {
+            if (end === -1) end = i;
+          } else if (code === 59 || code === 44) {
+            if (start === -1) {
+              throw new SyntaxError(`Unexpected character at index ${i}`);
+            }
+            if (end === -1) end = i;
+            let value = header.slice(start, end);
+            if (mustUnescape) {
+              value = value.replace(/\\/g, "");
+              mustUnescape = false;
+            }
+            push(params, paramName, value);
+            if (code === 44) {
+              push(offers, extensionName, params);
+              params = /* @__PURE__ */ Object.create(null);
+              extensionName = void 0;
+            }
+            paramName = void 0;
+            start = end = -1;
+          } else {
+            throw new SyntaxError(`Unexpected character at index ${i}`);
+          }
+        }
+      }
+      if (start === -1 || inQuotes || code === 32 || code === 9) {
+        throw new SyntaxError("Unexpected end of input");
+      }
+      if (end === -1) end = i;
+      const token = header.slice(start, end);
+      if (extensionName === void 0) {
+        push(offers, token, params);
+      } else {
+        if (paramName === void 0) {
+          push(params, token, true);
+        } else if (mustUnescape) {
+          push(params, paramName, token.replace(/\\/g, ""));
+        } else {
+          push(params, paramName, token);
+        }
+        push(offers, extensionName, params);
+      }
+      return offers;
+    }
+    function format(extensions) {
+      return Object.keys(extensions).map((extension2) => {
+        let configurations = extensions[extension2];
+        if (!Array.isArray(configurations)) configurations = [configurations];
+        return configurations.map((params) => {
+          return [extension2].concat(
+            Object.keys(params).map((k) => {
+              let values = params[k];
+              if (!Array.isArray(values)) values = [values];
+              return values.map((v) => v === true ? k : `${k}=${v}`).join("; ");
+            })
+          ).join("; ");
+        }).join(", ");
+      }).join(", ");
+    }
+    module.exports = { format, parse: parse3 };
+  }
+});
+
+// node_modules/ws/lib/websocket.js
+var require_websocket = __commonJS({
+  "node_modules/ws/lib/websocket.js"(exports, module) {
+    "use strict";
+    var EventEmitter = __require("events");
+    var https = __require("https");
+    var http = __require("http");
+    var net = __require("net");
+    var querystring = __require("querystring");
+    var tls = __require("tls");
+    var { randomBytes, createHash: createHash4 } = __require("crypto");
+    var { Duplex, Readable } = __require("stream");
+    var { URL: URL2 } = __require("url");
+    var PerMessageDeflate2 = require_permessage_deflate();
+    var Receiver2 = require_receiver();
+    var Sender2 = require_sender();
+    var { isBlob } = require_validation2();
+    var {
+      BINARY_TYPES,
+      CLOSE_TIMEOUT,
+      EMPTY_BUFFER,
+      GUID,
+      kForOnEventAttribute,
+      kListener,
+      kStatusCode,
+      kWebSocket,
+      NOOP
+    } = require_constants2();
+    var {
+      EventTarget: { addEventListener, removeEventListener }
+    } = require_event_target();
+    var { format, parse: parse3 } = require_extension();
+    var { toBuffer } = require_buffer_util();
+    var kAborted = /* @__PURE__ */ Symbol("kAborted");
+    var protocolVersions = [8, 13];
+    var readyStates = ["CONNECTING", "OPEN", "CLOSING", "CLOSED"];
+    var subprotocolRegex = /^[!#$%&'*+\-.0-9A-Z^_`|a-z~]+$/;
+    var WebSocket3 = class _WebSocket extends EventEmitter {
+      /**
+       * Create a new `WebSocket`.
+       *
+       * @param {(String|URL)} address The URL to which to connect
+       * @param {(String|String[])} [protocols] The subprotocols
+       * @param {Object} [options] Connection options
+       */
+      constructor(address, protocols, options) {
+        super();
+        this._binaryType = BINARY_TYPES[0];
+        this._closeCode = 1006;
+        this._closeFrameReceived = false;
+        this._closeFrameSent = false;
+        this._closeMessage = EMPTY_BUFFER;
+        this._closeTimer = null;
+        this._errorEmitted = false;
+        this._extensions = {};
+        this._paused = false;
+        this._protocol = "";
+        this._readyState = _WebSocket.CONNECTING;
+        this._receiver = null;
+        this._sender = null;
+        this._socket = null;
+        if (address !== null) {
+          this._bufferedAmount = 0;
+          this._isServer = false;
+          this._redirects = 0;
+          if (protocols === void 0) {
+            if (!options || options.protocols === void 0) {
+              protocols = [];
+            } else if (Array.isArray(options.protocols)) {
+              protocols = options.protocols;
+            } else {
+              protocols = [options.protocols];
+            }
+          } else if (!Array.isArray(protocols)) {
+            if (typeof protocols === "object" && protocols !== null) {
+              options = protocols;
+              if (options.protocols === void 0) {
+                protocols = [];
+              } else if (Array.isArray(options.protocols)) {
+                protocols = options.protocols;
+              } else {
+                protocols = [options.protocols];
+              }
+            } else {
+              protocols = [protocols];
+            }
+          }
+          options = initAsClient(this, address, protocols, options);
+        } else {
+          this._isServer = true;
+        }
+        if (options.autoPong) {
+          this._autoPong = true;
+          this._autoPongComplete = () => autoPongComplete(this);
+          this._pendingAutoPongs = 0;
+          this._maxPendingAutoPongs = options.maxPendingAutoPongs | 0;
+        }
+        this._closeTimeout = options.closeTimeout;
+      }
+      /**
+       * For historical reasons, the custom "nodebuffer" type is used by the default
+       * instead of "blob".
+       *
+       * @type {String}
+       */
+      get binaryType() {
+        return this._binaryType;
+      }
+      set binaryType(type) {
+        if (!BINARY_TYPES.includes(type)) return;
+        this._binaryType = type;
+        if (this._receiver) this._receiver._binaryType = type;
+      }
+      /**
+       * @type {Number}
+       */
+      get bufferedAmount() {
+        if (!this._socket) return this._bufferedAmount;
+        return this._socket._writableState.length + this._sender._bufferedBytes;
+      }
+      /**
+       * @type {String}
+       */
+      get extensions() {
+        return Object.keys(this._extensions).join();
+      }
+      /**
+       * @type {Boolean}
+       */
+      get isPaused() {
+        return this._paused;
+      }
+      /**
+       * @type {Function}
+       */
+      /* istanbul ignore next */
+      get onclose() {
+        return null;
+      }
+      /**
+       * @type {Function}
+       */
+      /* istanbul ignore next */
+      get onerror() {
+        return null;
+      }
+      /**
+       * @type {Function}
+       */
+      /* istanbul ignore next */
+      get onopen() {
+        return null;
+      }
+      /**
+       * @type {Function}
+       */
+      /* istanbul ignore next */
+      get onmessage() {
+        return null;
+      }
+      /**
+       * @type {String}
+       */
+      get protocol() {
+        return this._protocol;
+      }
+      /**
+       * @type {Number}
+       */
+      get readyState() {
+        return this._readyState;
+      }
+      /**
+       * @type {String}
+       */
+      get url() {
+        return this._url;
+      }
+      /**
+       * Set up the socket and the internal resources.
+       *
+       * @param {Duplex} socket The network socket between the server and client
+       * @param {Buffer} head The first packet of the upgraded stream
+       * @param {Object} options Options object
+       * @param {Boolean} [options.allowSynchronousEvents=false] Specifies whether
+       *     any of the `'message'`, `'ping'`, and `'pong'` events can be emitted
+       *     multiple times in the same tick
+       * @param {Function} [options.generateMask] The function used to generate the
+       *     masking key
+       * @param {Number} [options.maxBufferedChunks=0] The maximum number of
+       *     buffered data chunks
+       * @param {Number} [options.maxFragments=0] The maximum number of message
+       *     fragments
+       * @param {Number} [options.maxPayload=0] The maximum allowed message size
+       * @param {Boolean} [options.skipUTF8Validation=false] Specifies whether or
+       *     not to skip UTF-8 validation for text and close messages
+       * @private
+       */
+      setSocket(socket, head, options) {
+        const receiver = new Receiver2({
+          allowSynchronousEvents: options.allowSynchronousEvents,
+          binaryType: this.binaryType,
+          extensions: this._extensions,
+          isServer: this._isServer,
+          maxBufferedChunks: options.maxBufferedChunks,
+          maxFragments: options.maxFragments,
+          maxPayload: options.maxPayload,
+          skipUTF8Validation: options.skipUTF8Validation
+        });
+        const sender = new Sender2(socket, this._extensions, options.generateMask);
+        this._receiver = receiver;
+        this._sender = sender;
+        this._socket = socket;
+        receiver[kWebSocket] = this;
+        sender[kWebSocket] = this;
+        socket[kWebSocket] = this;
+        receiver.on("conclude", receiverOnConclude);
+        receiver.on("drain", receiverOnDrain);
+        receiver.on("error", receiverOnError);
+        receiver.on("message", receiverOnMessage);
+        receiver.on("ping", receiverOnPing);
+        receiver.on("pong", receiverOnPong);
+        sender.onerror = senderOnError;
+        if (socket.setTimeout) socket.setTimeout(0);
+        if (socket.setNoDelay) socket.setNoDelay();
+        if (head.length > 0) socket.unshift(head);
+        socket.on("close", socketOnClose);
+        socket.on("data", socketOnData);
+        socket.on("end", socketOnEnd);
+        socket.on("error", socketOnError);
+        this._readyState = _WebSocket.OPEN;
+        this.emit("open");
+      }
+      /**
+       * Emit the `'close'` event.
+       *
+       * @private
+       */
+      emitClose() {
+        if (!this._socket) {
+          this._readyState = _WebSocket.CLOSED;
+          this.emit("close", this._closeCode, this._closeMessage);
+          return;
+        }
+        if (this._extensions[PerMessageDeflate2.extensionName]) {
+          this._extensions[PerMessageDeflate2.extensionName].cleanup();
+        }
+        this._receiver.removeAllListeners();
+        this._readyState = _WebSocket.CLOSED;
+        this.emit("close", this._closeCode, this._closeMessage);
+      }
+      /**
+       * Start a closing handshake.
+       *
+       *          +----------+   +-----------+   +----------+
+       *     - - -|ws.close()|-->|close frame|-->|ws.close()|- - -
+       *    |     +----------+   +-----------+   +----------+     |
+       *          +----------+   +-----------+         |
+       * CLOSING  |ws.close()|<--|close frame|<--+-----+       CLOSING
+       *          +----------+   +-----------+   |
+       *    |           |                        |   +---+        |
+       *                +------------------------+-->|fin| - - - -
+       *    |         +---+                      |   +---+
+       *     - - - - -|fin|<---------------------+
+       *              +---+
+       *
+       * @param {Number} [code] Status code explaining why the connection is closing
+       * @param {(String|Buffer)} [data] The reason why the connection is
+       *     closing
+       * @public
+       */
+      close(code, data) {
+        if (this.readyState === _WebSocket.CLOSED) return;
+        if (this.readyState === _WebSocket.CONNECTING) {
+          const msg = "WebSocket was closed before the connection was established";
+          abortHandshake(this, this._req, msg);
+          return;
+        }
+        if (this.readyState === _WebSocket.CLOSING) {
+          if (this._closeFrameSent && (this._closeFrameReceived || this._receiver._writableState.errorEmitted)) {
+            this._socket.end();
+          }
+          return;
+        }
+        this._sender.close(code, data, !this._isServer, (err) => {
+          if (err) return;
+          this._closeFrameSent = true;
+          if (this._closeFrameReceived || this._receiver._writableState.errorEmitted) {
+            this._socket.end();
+          }
+        });
+        this._readyState = _WebSocket.CLOSING;
+        setCloseTimer(this);
+      }
+      /**
+       * Pause the socket.
+       *
+       * @public
+       */
+      pause() {
+        if (this.readyState === _WebSocket.CONNECTING || this.readyState === _WebSocket.CLOSED) {
+          return;
+        }
+        this._paused = true;
+        this._socket.pause();
+      }
+      /**
+       * Send a ping.
+       *
+       * @param {*} [data] The data to send
+       * @param {Boolean} [mask] Indicates whether or not to mask `data`
+       * @param {Function} [cb] Callback which is executed when the ping is sent
+       * @public
+       */
+      ping(data, mask, cb) {
+        if (this.readyState === _WebSocket.CONNECTING) {
+          throw new Error("WebSocket is not open: readyState 0 (CONNECTING)");
+        }
+        if (typeof data === "function") {
+          cb = data;
+          data = mask = void 0;
+        } else if (typeof mask === "function") {
+          cb = mask;
+          mask = void 0;
+        }
+        if (typeof data === "number") data = data.toString();
+        if (this.readyState !== _WebSocket.OPEN) {
+          sendAfterClose(this, data, cb);
+          return;
+        }
+        if (mask === void 0) mask = !this._isServer;
+        this._sender.ping(data || EMPTY_BUFFER, mask, cb);
+      }
+      /**
+       * Send a pong.
+       *
+       * @param {*} [data] The data to send
+       * @param {Boolean} [mask] Indicates whether or not to mask `data`
+       * @param {Function} [cb] Callback which is executed when the pong is sent
+       * @public
+       */
+      pong(data, mask, cb) {
+        if (this.readyState === _WebSocket.CONNECTING) {
+          throw new Error("WebSocket is not open: readyState 0 (CONNECTING)");
+        }
+        if (typeof data === "function") {
+          cb = data;
+          data = mask = void 0;
+        } else if (typeof mask === "function") {
+          cb = mask;
+          mask = void 0;
+        }
+        if (typeof data === "number") data = data.toString();
+        if (this.readyState !== _WebSocket.OPEN) {
+          sendAfterClose(this, data, cb);
+          return;
+        }
+        if (mask === void 0) mask = !this._isServer;
+        this._sender.pong(data || EMPTY_BUFFER, mask, cb);
+      }
+      /**
+       * Resume the socket.
+       *
+       * @public
+       */
+      resume() {
+        if (this.readyState === _WebSocket.CONNECTING || this.readyState === _WebSocket.CLOSED) {
+          return;
+        }
+        this._paused = false;
+        if (!this._receiver._writableState.needDrain) this._socket.resume();
+      }
+      /**
+       * Send a data message.
+       *
+       * @param {*} data The message to send
+       * @param {Object} [options] Options object
+       * @param {Boolean} [options.binary] Specifies whether `data` is binary or
+       *     text
+       * @param {Boolean} [options.compress] Specifies whether or not to compress
+       *     `data`
+       * @param {Boolean} [options.fin=true] Specifies whether the fragment is the
+       *     last one
+       * @param {Boolean} [options.mask] Specifies whether or not to mask `data`
+       * @param {Function} [cb] Callback which is executed when data is written out
+       * @public
+       */
+      send(data, options, cb) {
+        if (this.readyState === _WebSocket.CONNECTING) {
+          throw new Error("WebSocket is not open: readyState 0 (CONNECTING)");
+        }
+        if (typeof options === "function") {
+          cb = options;
+          options = {};
+        }
+        if (typeof data === "number") data = data.toString();
+        if (this.readyState !== _WebSocket.OPEN) {
+          sendAfterClose(this, data, cb);
+          return;
+        }
+        const opts = {
+          binary: typeof data !== "string",
+          mask: !this._isServer,
+          compress: true,
+          fin: true,
+          ...options
+        };
+        if (!this._extensions[PerMessageDeflate2.extensionName]) {
+          opts.compress = false;
+        }
+        this._sender.send(data || EMPTY_BUFFER, opts, cb);
+      }
+      /**
+       * Forcibly close the connection.
+       *
+       * @public
+       */
+      terminate() {
+        if (this.readyState === _WebSocket.CLOSED) return;
+        if (this.readyState === _WebSocket.CONNECTING) {
+          const msg = "WebSocket was closed before the connection was established";
+          abortHandshake(this, this._req, msg);
+          return;
+        }
+        if (this._socket) {
+          this._readyState = _WebSocket.CLOSING;
+          this._socket.destroy();
+        }
+      }
+    };
+    Object.defineProperty(WebSocket3, "CONNECTING", {
+      enumerable: true,
+      value: readyStates.indexOf("CONNECTING")
+    });
+    Object.defineProperty(WebSocket3.prototype, "CONNECTING", {
+      enumerable: true,
+      value: readyStates.indexOf("CONNECTING")
+    });
+    Object.defineProperty(WebSocket3, "OPEN", {
+      enumerable: true,
+      value: readyStates.indexOf("OPEN")
+    });
+    Object.defineProperty(WebSocket3.prototype, "OPEN", {
+      enumerable: true,
+      value: readyStates.indexOf("OPEN")
+    });
+    Object.defineProperty(WebSocket3, "CLOSING", {
+      enumerable: true,
+      value: readyStates.indexOf("CLOSING")
+    });
+    Object.defineProperty(WebSocket3.prototype, "CLOSING", {
+      enumerable: true,
+      value: readyStates.indexOf("CLOSING")
+    });
+    Object.defineProperty(WebSocket3, "CLOSED", {
+      enumerable: true,
+      value: readyStates.indexOf("CLOSED")
+    });
+    Object.defineProperty(WebSocket3.prototype, "CLOSED", {
+      enumerable: true,
+      value: readyStates.indexOf("CLOSED")
+    });
+    [
+      "binaryType",
+      "bufferedAmount",
+      "extensions",
+      "isPaused",
+      "protocol",
+      "readyState",
+      "url"
+    ].forEach((property) => {
+      Object.defineProperty(WebSocket3.prototype, property, { enumerable: true });
+    });
+    ["open", "error", "close", "message"].forEach((method) => {
+      Object.defineProperty(WebSocket3.prototype, `on${method}`, {
+        enumerable: true,
+        get() {
+          for (const listener of this.listeners(method)) {
+            if (listener[kForOnEventAttribute]) return listener[kListener];
+          }
+          return null;
+        },
+        set(handler) {
+          for (const listener of this.listeners(method)) {
+            if (listener[kForOnEventAttribute]) {
+              this.removeListener(method, listener);
+              break;
+            }
+          }
+          if (typeof handler !== "function") return;
+          this.addEventListener(method, handler, {
+            [kForOnEventAttribute]: true
+          });
+        }
+      });
+    });
+    WebSocket3.prototype.addEventListener = addEventListener;
+    WebSocket3.prototype.removeEventListener = removeEventListener;
+    module.exports = WebSocket3;
+    function initAsClient(websocket, address, protocols, options) {
+      const opts = {
+        allowSynchronousEvents: true,
+        autoPong: true,
+        closeTimeout: CLOSE_TIMEOUT,
+        protocolVersion: protocolVersions[1],
+        maxBufferedChunks: 256 * 1024,
+        maxFragments: 16 * 1024,
+        maxPayload: 100 * 1024 * 1024,
+        maxPendingAutoPongs: 60,
+        skipUTF8Validation: false,
+        perMessageDeflate: true,
+        followRedirects: false,
+        maxRedirects: 10,
+        ...options,
+        socketPath: void 0,
+        hostname: void 0,
+        protocol: void 0,
+        protocols: void 0,
+        timeout: void 0,
+        method: "GET",
+        host: void 0,
+        path: void 0,
+        port: void 0
+      };
+      if (!protocolVersions.includes(opts.protocolVersion)) {
+        throw new RangeError(
+          `Unsupported protocol version: ${opts.protocolVersion} (supported versions: ${protocolVersions.join(", ")})`
+        );
+      }
+      let parsedUrl;
+      if (address instanceof URL2) {
+        parsedUrl = address;
+      } else {
+        try {
+          parsedUrl = new URL2(address);
+        } catch {
+          throw new SyntaxError(`Invalid URL: ${address}`);
+        }
+      }
+      if (parsedUrl.protocol === "http:" || parsedUrl.protocol === "https:") {
+        parsedUrl = new URL2(parsedUrl);
+        parsedUrl.protocol = parsedUrl.protocol === "http:" ? "ws:" : "wss:";
+      }
+      websocket._url = parsedUrl.href;
+      const isSecure = parsedUrl.protocol === "wss:";
+      const isIpcUrl = parsedUrl.protocol === "ws+unix:";
+      let invalidUrlMessage;
+      if (parsedUrl.protocol !== "ws:" && !isSecure && !isIpcUrl) {
+        invalidUrlMessage = `The URL's protocol must be one of "ws:", "wss:", "http:", "https:", or "ws+unix:"`;
+      } else if (isIpcUrl && !parsedUrl.pathname) {
+        invalidUrlMessage = "The URL's pathname is empty";
+      } else if (parsedUrl.hash) {
+        invalidUrlMessage = "The URL contains a fragment identifier";
+      }
+      if (invalidUrlMessage) {
+        const err = new SyntaxError(invalidUrlMessage);
+        if (websocket._redirects === 0) {
+          throw err;
+        } else {
+          emitErrorAndClose(websocket, err);
+          return;
+        }
+      }
+      const defaultPort = isSecure ? 443 : 80;
+      const key = randomBytes(16).toString("base64");
+      const request = isSecure ? https.request : http.request;
+      const protocolSet = /* @__PURE__ */ new Set();
+      let perMessageDeflate;
+      opts.createConnection = opts.createConnection || (isSecure ? tlsConnect : netConnect);
+      opts.defaultPort = opts.defaultPort || defaultPort;
+      opts.port = parsedUrl.port || defaultPort;
+      opts.host = parsedUrl.hostname.startsWith("[") ? parsedUrl.hostname.slice(1, -1) : parsedUrl.hostname;
+      opts.headers = {
+        ...opts.headers,
+        "Sec-WebSocket-Version": opts.protocolVersion,
+        "Sec-WebSocket-Key": key,
+        Connection: "Upgrade",
+        Upgrade: "websocket"
+      };
+      opts.path = parsedUrl.pathname + parsedUrl.search;
+      opts.timeout = opts.handshakeTimeout;
+      if (opts.perMessageDeflate) {
+        perMessageDeflate = new PerMessageDeflate2({
+          ...opts.perMessageDeflate,
+          isServer: false,
+          maxPayload: opts.maxPayload
+        });
+        opts.headers["Sec-WebSocket-Extensions"] = format({
+          [PerMessageDeflate2.extensionName]: perMessageDeflate.offer()
+        });
+      }
+      if (protocols.length) {
+        for (const protocol of protocols) {
+          if (typeof protocol !== "string" || !subprotocolRegex.test(protocol) || protocolSet.has(protocol)) {
+            throw new SyntaxError(
+              "An invalid or duplicated subprotocol was specified"
+            );
+          }
+          protocolSet.add(protocol);
+        }
+        opts.headers["Sec-WebSocket-Protocol"] = protocols.join(",");
+      }
+      if (opts.origin) {
+        if (opts.protocolVersion < 13) {
+          opts.headers["Sec-WebSocket-Origin"] = opts.origin;
+        } else {
+          opts.headers.Origin = opts.origin;
+        }
+      }
+      if (parsedUrl.username || parsedUrl.password) {
+        const username = querystring.unescape(parsedUrl.username);
+        const password = querystring.unescape(parsedUrl.password);
+        opts.auth = `${username}:${password}`;
+      }
+      if (isIpcUrl) {
+        const i = opts.path.indexOf(":");
+        if (i === -1) {
+          opts.socketPath = opts.path;
+          opts.path = "";
+        } else {
+          opts.socketPath = opts.path.slice(0, i);
+          opts.path = opts.path.slice(i + 1);
+        }
+      }
+      let req;
+      if (opts.followRedirects) {
+        if (websocket._redirects === 0) {
+          websocket._originalIpc = isIpcUrl;
+          websocket._originalSecure = isSecure;
+          websocket._originalHostOrSocketPath = isIpcUrl ? opts.socketPath : parsedUrl.host;
+          const headers = options && options.headers;
+          options = { ...options, headers: {} };
+          if (headers) {
+            for (const [key2, value] of Object.entries(headers)) {
+              options.headers[key2.toLowerCase()] = value;
+            }
+          }
+        } else if (websocket.listenerCount("redirect") === 0) {
+          const isSameHost = isIpcUrl ? websocket._originalIpc ? opts.socketPath === websocket._originalHostOrSocketPath : false : websocket._originalIpc ? false : parsedUrl.host === websocket._originalHostOrSocketPath;
+          if (!isSameHost || websocket._originalSecure && !isSecure) {
+            delete opts.headers.authorization;
+            delete opts.headers.cookie;
+            if (!isSameHost) delete opts.headers.host;
+            opts.auth = void 0;
+          }
+        }
+        if (opts.auth && !options.headers.authorization) {
+          options.headers.authorization = "Basic " + Buffer.from(opts.auth).toString("base64");
+        }
+        try {
+          req = websocket._req = request(opts);
+        } catch (err) {
+          if (websocket._redirects === 0) throw err;
+          emitErrorAndClose(websocket, err);
+          return;
+        }
+        if (websocket._redirects) {
+          websocket.emit("redirect", websocket.url, req);
+        }
+      } else {
+        req = websocket._req = request(opts);
+      }
+      if (opts.timeout) {
+        req.on("timeout", () => {
+          abortHandshake(websocket, req, "Opening handshake has timed out");
+        });
+      }
+      req.on("error", (err) => {
+        if (req === null || req[kAborted]) return;
+        req = websocket._req = null;
+        emitErrorAndClose(websocket, err);
+      });
+      req.on("response", (res) => {
+        const location2 = res.headers.location;
+        const statusCode = res.statusCode;
+        if (location2 && opts.followRedirects && statusCode >= 300 && statusCode < 400) {
+          if (++websocket._redirects > opts.maxRedirects) {
+            abortHandshake(websocket, req, "Maximum redirects exceeded");
+            return;
+          }
+          req.abort();
+          let addr;
+          try {
+            addr = new URL2(location2, address);
+          } catch (e) {
+            const err = new SyntaxError(`Invalid URL: ${location2}`);
+            emitErrorAndClose(websocket, err);
+            return;
+          }
+          initAsClient(websocket, addr, protocols, options);
+        } else if (!websocket.emit("unexpected-response", req, res)) {
+          abortHandshake(
+            websocket,
+            req,
+            `Unexpected server response: ${res.statusCode}`
+          );
+        }
+      });
+      req.on("upgrade", (res, socket, head) => {
+        websocket.emit("upgrade", res);
+        if (websocket.readyState !== WebSocket3.CONNECTING) return;
+        req = websocket._req = null;
+        const upgrade = res.headers.upgrade;
+        if (upgrade === void 0 || upgrade.toLowerCase() !== "websocket") {
+          abortHandshake(websocket, socket, "Invalid Upgrade header");
+          return;
+        }
+        const digest = createHash4("sha1").update(key + GUID).digest("base64");
+        if (res.headers["sec-websocket-accept"] !== digest) {
+          abortHandshake(websocket, socket, "Invalid Sec-WebSocket-Accept header");
+          return;
+        }
+        const serverProt = res.headers["sec-websocket-protocol"];
+        let protError;
+        if (serverProt !== void 0) {
+          if (!protocolSet.size) {
+            protError = "Server sent a subprotocol but none was requested";
+          } else if (!protocolSet.has(serverProt)) {
+            protError = "Server sent an invalid subprotocol";
+          }
+        } else if (protocolSet.size) {
+          protError = "Server sent no subprotocol";
+        }
+        if (protError) {
+          abortHandshake(websocket, socket, protError);
+          return;
+        }
+        if (serverProt) websocket._protocol = serverProt;
+        const secWebSocketExtensions = res.headers["sec-websocket-extensions"];
+        if (secWebSocketExtensions !== void 0) {
+          if (!perMessageDeflate) {
+            const message = "Server sent a Sec-WebSocket-Extensions header but no extension was requested";
+            abortHandshake(websocket, socket, message);
+            return;
+          }
+          let extensions;
+          try {
+            extensions = parse3(secWebSocketExtensions);
+          } catch (err) {
+            const message = "Invalid Sec-WebSocket-Extensions header";
+            abortHandshake(websocket, socket, message);
+            return;
+          }
+          const extensionNames = Object.keys(extensions);
+          if (extensionNames.length !== 1 || extensionNames[0] !== PerMessageDeflate2.extensionName) {
+            const message = "Server indicated an extension that was not requested";
+            abortHandshake(websocket, socket, message);
+            return;
+          }
+          try {
+            perMessageDeflate.accept(extensions[PerMessageDeflate2.extensionName]);
+          } catch (err) {
+            const message = "Invalid Sec-WebSocket-Extensions header";
+            abortHandshake(websocket, socket, message);
+            return;
+          }
+          websocket._extensions[PerMessageDeflate2.extensionName] = perMessageDeflate;
+        }
+        websocket.setSocket(socket, head, {
+          allowSynchronousEvents: opts.allowSynchronousEvents,
+          generateMask: opts.generateMask,
+          maxBufferedChunks: opts.maxBufferedChunks,
+          maxFragments: opts.maxFragments,
+          maxPayload: opts.maxPayload,
+          skipUTF8Validation: opts.skipUTF8Validation
+        });
+      });
+      if (opts.finishRequest) {
+        opts.finishRequest(req, websocket);
+      } else {
+        req.end();
+      }
+      return opts;
+    }
+    function emitErrorAndClose(websocket, err) {
+      websocket._readyState = WebSocket3.CLOSING;
+      websocket._errorEmitted = true;
+      websocket.emit("error", err);
+      websocket.emitClose();
+    }
+    function netConnect(options) {
+      options.path = options.socketPath;
+      return net.connect(options);
+    }
+    function tlsConnect(options) {
+      options.path = void 0;
+      if (!options.servername && options.servername !== "") {
+        options.servername = net.isIP(options.host) ? "" : options.host;
+      }
+      return tls.connect(options);
+    }
+    function abortHandshake(websocket, stream, message) {
+      websocket._readyState = WebSocket3.CLOSING;
+      const err = new Error(message);
+      Error.captureStackTrace(err, abortHandshake);
+      if (stream.setHeader) {
+        stream[kAborted] = true;
+        stream.abort();
+        if (stream.socket && !stream.socket.destroyed) {
+          stream.socket.destroy();
+        }
+        process.nextTick(emitErrorAndClose, websocket, err);
+      } else {
+        stream.destroy(err);
+        stream.once("error", websocket.emit.bind(websocket, "error"));
+        stream.once("close", websocket.emitClose.bind(websocket));
+      }
+    }
+    function sendAfterClose(websocket, data, cb) {
+      if (data) {
+        const length = isBlob(data) ? data.size : toBuffer(data).length;
+        if (websocket._socket) websocket._sender._bufferedBytes += length;
+        else websocket._bufferedAmount += length;
+      }
+      if (cb) {
+        const err = new Error(
+          `WebSocket is not open: readyState ${websocket.readyState} (${readyStates[websocket.readyState]})`
+        );
+        process.nextTick(cb, err);
+      }
+    }
+    function receiverOnConclude(code, reason) {
+      const websocket = this[kWebSocket];
+      websocket._closeFrameReceived = true;
+      websocket._closeCode = code;
+      if (reason.length === 0) {
+        websocket._closeMessage = EMPTY_BUFFER;
+      } else {
+        websocket._closeMessage = Buffer.allocUnsafeSlow(reason.length);
+        websocket._closeMessage.set(reason);
+      }
+      if (websocket._socket[kWebSocket] === void 0) return;
+      websocket._socket.removeListener("data", socketOnData);
+      process.nextTick(resume, websocket._socket);
+      if (code === 1005) websocket.close();
+      else websocket.close(code, reason);
+    }
+    function receiverOnDrain() {
+      const websocket = this[kWebSocket];
+      if (!websocket.isPaused) websocket._socket.resume();
+    }
+    function receiverOnError(err) {
+      const websocket = this[kWebSocket];
+      if (websocket._socket[kWebSocket] !== void 0) {
+        websocket._socket.removeListener("data", socketOnData);
+        process.nextTick(resume, websocket._socket);
+        websocket.close(err[kStatusCode]);
+      }
+      if (!websocket._errorEmitted) {
+        websocket._errorEmitted = true;
+        websocket.emit("error", err);
+      }
+    }
+    function receiverOnFinish() {
+      this[kWebSocket].emitClose();
+    }
+    function receiverOnMessage(data, isBinary) {
+      this[kWebSocket].emit("message", data, isBinary);
+    }
+    function receiverOnPing(data) {
+      const websocket = this[kWebSocket];
+      if (websocket._autoPong && websocket.readyState === WebSocket3.OPEN) {
+        if (websocket._maxPendingAutoPongs > 0 && websocket._pendingAutoPongs >= websocket._maxPendingAutoPongs) {
+          websocket.terminate();
+        } else {
+          websocket._pendingAutoPongs++;
+          websocket.pong(data, !this._isServer, websocket._autoPongComplete);
+        }
+      }
+      websocket.emit("ping", data);
+    }
+    function autoPongComplete(websocket) {
+      websocket._pendingAutoPongs--;
+    }
+    function receiverOnPong(data) {
+      this[kWebSocket].emit("pong", data);
+    }
+    function resume(stream) {
+      stream.resume();
+    }
+    function senderOnError(err) {
+      const websocket = this[kWebSocket];
+      if (websocket.readyState === WebSocket3.CLOSED) return;
+      if (websocket.readyState === WebSocket3.OPEN) {
+        websocket._readyState = WebSocket3.CLOSING;
+        setCloseTimer(websocket);
+      }
+      this._socket.end();
+      if (!websocket._errorEmitted) {
+        websocket._errorEmitted = true;
+        websocket.emit("error", err);
+      }
+    }
+    function setCloseTimer(websocket) {
+      websocket._closeTimer = setTimeout(
+        websocket._socket.destroy.bind(websocket._socket),
+        websocket._closeTimeout
+      );
+    }
+    function socketOnClose() {
+      const websocket = this[kWebSocket];
+      this.removeListener("close", socketOnClose);
+      this.removeListener("data", socketOnData);
+      this.removeListener("end", socketOnEnd);
+      websocket._readyState = WebSocket3.CLOSING;
+      if (!this._readableState.endEmitted && !websocket._closeFrameReceived && !websocket._receiver._writableState.errorEmitted && this._readableState.length !== 0) {
+        const chunk = this.read(this._readableState.length);
+        websocket._receiver.write(chunk);
+      }
+      websocket._receiver.end();
+      this[kWebSocket] = void 0;
+      clearTimeout(websocket._closeTimer);
+      if (websocket._receiver._writableState.finished || websocket._receiver._writableState.errorEmitted) {
+        websocket.emitClose();
+      } else {
+        websocket._receiver.on("error", receiverOnFinish);
+        websocket._receiver.on("finish", receiverOnFinish);
+      }
+    }
+    function socketOnData(chunk) {
+      if (!this[kWebSocket]._receiver.write(chunk)) {
+        this.pause();
+      }
+    }
+    function socketOnEnd() {
+      const websocket = this[kWebSocket];
+      websocket._readyState = WebSocket3.CLOSING;
+      websocket._receiver.end();
+      this.end();
+    }
+    function socketOnError() {
+      const websocket = this[kWebSocket];
+      this.removeListener("error", socketOnError);
+      this.on("error", NOOP);
+      if (websocket) {
+        websocket._readyState = WebSocket3.CLOSING;
+        this.destroy();
+      }
+    }
+  }
+});
+
+// node_modules/ws/lib/stream.js
+var require_stream = __commonJS({
+  "node_modules/ws/lib/stream.js"(exports, module) {
+    "use strict";
+    var WebSocket3 = require_websocket();
+    var { Duplex } = __require("stream");
+    function emitClose(stream) {
+      stream.emit("close");
+    }
+    function duplexOnEnd() {
+      if (!this.destroyed && this._writableState.finished) {
+        this.destroy();
+      }
+    }
+    function duplexOnError(err) {
+      this.removeListener("error", duplexOnError);
+      this.destroy();
+      if (this.listenerCount("error") === 0) {
+        this.emit("error", err);
+      }
+    }
+    function createWebSocketStream2(ws, options) {
+      let terminateOnDestroy = true;
+      const duplex = new Duplex({
+        ...options,
+        autoDestroy: false,
+        emitClose: false,
+        objectMode: false,
+        writableObjectMode: false
+      });
+      ws.on("message", function message(msg, isBinary) {
+        const data = !isBinary && duplex._readableState.objectMode ? msg.toString() : msg;
+        if (!duplex.push(data)) ws.pause();
+      });
+      ws.once("error", function error2(err) {
+        if (duplex.destroyed) return;
+        terminateOnDestroy = false;
+        duplex.destroy(err);
+      });
+      ws.once("close", function close() {
+        if (duplex.destroyed) return;
+        duplex.push(null);
+      });
+      duplex._destroy = function(err, callback) {
+        if (ws.readyState === ws.CLOSED) {
+          callback(err);
+          process.nextTick(emitClose, duplex);
+          return;
+        }
+        let called = false;
+        ws.once("error", function error2(err2) {
+          called = true;
+          callback(err2);
+        });
+        ws.once("close", function close() {
+          if (!called) callback(err);
+          process.nextTick(emitClose, duplex);
+        });
+        if (terminateOnDestroy) ws.terminate();
+      };
+      duplex._final = function(callback) {
+        if (ws.readyState === ws.CONNECTING) {
+          ws.once("open", function open2() {
+            duplex._final(callback);
+          });
+          return;
+        }
+        if (ws._socket === null) return;
+        if (ws._socket._writableState.finished) {
+          callback();
+          if (duplex._readableState.endEmitted) duplex.destroy();
+        } else {
+          ws._socket.once("finish", function finish() {
+            callback();
+          });
+          ws.close();
+        }
+      };
+      duplex._read = function() {
+        if (ws.isPaused) ws.resume();
+      };
+      duplex._write = function(chunk, encoding, callback) {
+        if (ws.readyState === ws.CONNECTING) {
+          ws.once("open", function open2() {
+            duplex._write(chunk, encoding, callback);
+          });
+          return;
+        }
+        ws.send(chunk, callback);
+      };
+      duplex.on("end", duplexOnEnd);
+      duplex.on("error", duplexOnError);
+      return duplex;
+    }
+    module.exports = createWebSocketStream2;
+  }
+});
+
+// node_modules/ws/lib/subprotocol.js
+var require_subprotocol = __commonJS({
+  "node_modules/ws/lib/subprotocol.js"(exports, module) {
+    "use strict";
+    var { tokenChars } = require_validation2();
+    function parse3(header) {
+      const protocols = /* @__PURE__ */ new Set();
+      let start = -1;
+      let end = -1;
+      let i = 0;
+      for (i; i < header.length; i++) {
+        const code = header.charCodeAt(i);
+        if (end === -1 && tokenChars[code] === 1) {
+          if (start === -1) start = i;
+        } else if (i !== 0 && (code === 32 || code === 9)) {
+          if (end === -1 && start !== -1) end = i;
+        } else if (code === 44) {
+          if (start === -1) {
+            throw new SyntaxError(`Unexpected character at index ${i}`);
+          }
+          if (end === -1) end = i;
+          const protocol2 = header.slice(start, end);
+          if (protocols.has(protocol2)) {
+            throw new SyntaxError(`The "${protocol2}" subprotocol is duplicated`);
+          }
+          protocols.add(protocol2);
+          start = end = -1;
+        } else {
+          throw new SyntaxError(`Unexpected character at index ${i}`);
+        }
+      }
+      if (start === -1 || end !== -1) {
+        throw new SyntaxError("Unexpected end of input");
+      }
+      const protocol = header.slice(start, i);
+      if (protocols.has(protocol)) {
+        throw new SyntaxError(`The "${protocol}" subprotocol is duplicated`);
+      }
+      protocols.add(protocol);
+      return protocols;
+    }
+    module.exports = { parse: parse3 };
+  }
+});
+
+// node_modules/ws/lib/websocket-server.js
+var require_websocket_server = __commonJS({
+  "node_modules/ws/lib/websocket-server.js"(exports, module) {
+    "use strict";
+    var EventEmitter = __require("events");
+    var http = __require("http");
+    var { Duplex } = __require("stream");
+    var { createHash: createHash4 } = __require("crypto");
+    var extension2 = require_extension();
+    var PerMessageDeflate2 = require_permessage_deflate();
+    var subprotocol2 = require_subprotocol();
+    var WebSocket3 = require_websocket();
+    var { CLOSE_TIMEOUT, GUID, kWebSocket } = require_constants2();
+    var keyRegex = /^[+/0-9A-Za-z]{22}==$/;
+    var RUNNING = 0;
+    var CLOSING = 1;
+    var CLOSED = 2;
+    var WebSocketServer2 = class extends EventEmitter {
+      /**
+       * Create a `WebSocketServer` instance.
+       *
+       * @param {Object} options Configuration options
+       * @param {Boolean} [options.allowSynchronousEvents=true] Specifies whether
+       *     any of the `'message'`, `'ping'`, and `'pong'` events can be emitted
+       *     multiple times in the same tick
+       * @param {Boolean} [options.autoPong=true] Specifies whether or not to
+       *     automatically send a pong in response to a ping
+       * @param {Number} [options.backlog=511] The maximum length of the queue of
+       *     pending connections
+       * @param {Boolean} [options.clientTracking=true] Specifies whether or not to
+       *     track clients
+       * @param {Number} [options.closeTimeout=30000] Duration in milliseconds to
+       *     wait for the closing handshake to finish after `websocket.close()` is
+       *     called
+       * @param {Function} [options.handleProtocols] A hook to handle protocols
+       * @param {String} [options.host] The hostname where to bind the server
+       * @param {Number} [options.maxBufferedChunks=262144] The maximum number of
+       *     buffered data chunks
+       * @param {Number} [options.maxFragments=16384] The maximum number of message
+       *     fragments
+       * @param {Number} [options.maxPayload=104857600] The maximum allowed message
+       *     size
+       * @param {Number} [options.maxPendingAutoPongs=60] The maximum number of
+       *     pending automatic pongs
+       * @param {Boolean} [options.noServer=false] Enable no server mode
+       * @param {String} [options.path] Accept only connections matching this path
+       * @param {(Boolean|Object)} [options.perMessageDeflate=false] Enable/disable
+       *     permessage-deflate
+       * @param {Number} [options.port] The port where to bind the server
+       * @param {(http.Server|https.Server)} [options.server] A pre-created HTTP/S
+       *     server to use
+       * @param {Boolean} [options.skipUTF8Validation=false] Specifies whether or
+       *     not to skip UTF-8 validation for text and close messages
+       * @param {Function} [options.verifyClient] A hook to reject connections
+       * @param {Function} [options.WebSocket=WebSocket] Specifies the `WebSocket`
+       *     class to use. It must be the `WebSocket` class or class that extends it
+       * @param {Function} [callback] A listener for the `listening` event
+       */
+      constructor(options, callback) {
+        super();
+        options = {
+          allowSynchronousEvents: true,
+          autoPong: true,
+          maxBufferedChunks: 256 * 1024,
+          maxFragments: 16 * 1024,
+          maxPayload: 100 * 1024 * 1024,
+          maxPendingAutoPongs: 60,
+          skipUTF8Validation: false,
+          perMessageDeflate: false,
+          handleProtocols: null,
+          clientTracking: true,
+          closeTimeout: CLOSE_TIMEOUT,
+          verifyClient: null,
+          noServer: false,
+          backlog: null,
+          // use default (511 as implemented in net.js)
+          server: null,
+          host: null,
+          path: null,
+          port: null,
+          WebSocket: WebSocket3,
+          ...options
+        };
+        if (options.port == null && !options.server && !options.noServer || options.port != null && (options.server || options.noServer) || options.server && options.noServer) {
+          throw new TypeError(
+            'One and only one of the "port", "server", or "noServer" options must be specified'
+          );
+        }
+        if (options.port != null) {
+          this._server = http.createServer((req, res) => {
+            const body = http.STATUS_CODES[426];
+            res.writeHead(426, {
+              "Content-Length": body.length,
+              "Content-Type": "text/plain"
+            });
+            res.end(body);
+          });
+          this._server.listen(
+            options.port,
+            options.host,
+            options.backlog,
+            callback
+          );
+        } else if (options.server) {
+          this._server = options.server;
+        }
+        if (this._server) {
+          const emitConnection = this.emit.bind(this, "connection");
+          this._removeListeners = addListeners(this._server, {
+            listening: this.emit.bind(this, "listening"),
+            error: this.emit.bind(this, "error"),
+            upgrade: (req, socket, head) => {
+              this.handleUpgrade(req, socket, head, emitConnection);
+            }
+          });
+        }
+        if (options.perMessageDeflate === true) options.perMessageDeflate = {};
+        if (options.clientTracking) {
+          this.clients = /* @__PURE__ */ new Set();
+          this._shouldEmitClose = false;
+        }
+        this.options = options;
+        this._state = RUNNING;
+      }
+      /**
+       * Returns the bound address, the address family name, and port of the server
+       * as reported by the operating system if listening on an IP socket.
+       * If the server is listening on a pipe or UNIX domain socket, the name is
+       * returned as a string.
+       *
+       * @return {(Object|String|null)} The address of the server
+       * @public
+       */
+      address() {
+        if (this.options.noServer) {
+          throw new Error('The server is operating in "noServer" mode');
+        }
+        if (!this._server) return null;
+        return this._server.address();
+      }
+      /**
+       * Stop the server from accepting new connections and emit the `'close'` event
+       * when all existing connections are closed.
+       *
+       * @param {Function} [cb] A one-time listener for the `'close'` event
+       * @public
+       */
+      close(cb) {
+        if (this._state === CLOSED) {
+          if (cb) {
+            this.once("close", () => {
+              cb(new Error("The server is not running"));
+            });
+          }
+          process.nextTick(emitClose, this);
+          return;
+        }
+        if (cb) this.once("close", cb);
+        if (this._state === CLOSING) return;
+        this._state = CLOSING;
+        if (this.options.noServer || this.options.server) {
+          if (this._server) {
+            this._removeListeners();
+            this._removeListeners = this._server = null;
+          }
+          if (this.clients) {
+            if (!this.clients.size) {
+              process.nextTick(emitClose, this);
+            } else {
+              this._shouldEmitClose = true;
+            }
+          } else {
+            process.nextTick(emitClose, this);
+          }
+        } else {
+          const server = this._server;
+          this._removeListeners();
+          this._removeListeners = this._server = null;
+          server.close(() => {
+            emitClose(this);
+          });
+        }
+      }
+      /**
+       * See if a given request should be handled by this server instance.
+       *
+       * @param {http.IncomingMessage} req Request object to inspect
+       * @return {Boolean} `true` if the request is valid, else `false`
+       * @public
+       */
+      shouldHandle(req) {
+        if (this.options.path) {
+          const index = req.url.indexOf("?");
+          const pathname = index !== -1 ? req.url.slice(0, index) : req.url;
+          if (pathname !== this.options.path) return false;
+        }
+        return true;
+      }
+      /**
+       * Handle a HTTP Upgrade request.
+       *
+       * @param {http.IncomingMessage} req The request object
+       * @param {Duplex} socket The network socket between the server and client
+       * @param {Buffer} head The first packet of the upgraded stream
+       * @param {Function} cb Callback
+       * @public
+       */
+      handleUpgrade(req, socket, head, cb) {
+        socket.on("error", socketOnError);
+        const key = req.headers["sec-websocket-key"];
+        const upgrade = req.headers.upgrade;
+        const version2 = req.headers["sec-websocket-version"];
+        if (req.method !== "GET") {
+          const message = "Invalid HTTP method";
+          abortHandshakeOrEmitwsClientError(this, req, socket, 405, message);
+          return;
+        }
+        if (upgrade === void 0 || upgrade.toLowerCase() !== "websocket") {
+          const message = "Invalid Upgrade header";
+          abortHandshakeOrEmitwsClientError(this, req, socket, 400, message);
+          return;
+        }
+        if (key === void 0 || !keyRegex.test(key)) {
+          const message = "Missing or invalid Sec-WebSocket-Key header";
+          abortHandshakeOrEmitwsClientError(this, req, socket, 400, message);
+          return;
+        }
+        if (version2 !== "13" && version2 !== "8") {
+          const message = "Missing or invalid Sec-WebSocket-Version header";
+          abortHandshakeOrEmitwsClientError(this, req, socket, 400, message, {
+            "Sec-WebSocket-Version": "13, 8"
+          });
+          return;
+        }
+        if (!this.shouldHandle(req)) {
+          abortHandshake(socket, 400);
+          return;
+        }
+        const secWebSocketProtocol = req.headers["sec-websocket-protocol"];
+        let protocols = /* @__PURE__ */ new Set();
+        if (secWebSocketProtocol !== void 0) {
+          try {
+            protocols = subprotocol2.parse(secWebSocketProtocol);
+          } catch (err) {
+            const message = "Invalid Sec-WebSocket-Protocol header";
+            abortHandshakeOrEmitwsClientError(this, req, socket, 400, message);
+            return;
+          }
+        }
+        const secWebSocketExtensions = req.headers["sec-websocket-extensions"];
+        const extensions = {};
+        if (this.options.perMessageDeflate && secWebSocketExtensions !== void 0) {
+          const perMessageDeflate = new PerMessageDeflate2({
+            ...this.options.perMessageDeflate,
+            isServer: true,
+            maxPayload: this.options.maxPayload
+          });
+          try {
+            const offers = extension2.parse(secWebSocketExtensions);
+            if (offers[PerMessageDeflate2.extensionName]) {
+              perMessageDeflate.accept(offers[PerMessageDeflate2.extensionName]);
+              extensions[PerMessageDeflate2.extensionName] = perMessageDeflate;
+            }
+          } catch (err) {
+            const message = "Invalid or unacceptable Sec-WebSocket-Extensions header";
+            abortHandshakeOrEmitwsClientError(this, req, socket, 400, message);
+            return;
+          }
+        }
+        if (this.options.verifyClient) {
+          const info = {
+            origin: req.headers[`${version2 === "8" ? "sec-websocket-origin" : "origin"}`],
+            secure: !!(req.socket.authorized || req.socket.encrypted),
+            req
+          };
+          if (this.options.verifyClient.length === 2) {
+            this.options.verifyClient(info, (verified, code, message, headers) => {
+              if (!verified) {
+                return abortHandshake(socket, code || 401, message, headers);
+              }
+              this.completeUpgrade(
+                extensions,
+                key,
+                protocols,
+                req,
+                socket,
+                head,
+                cb
+              );
+            });
+            return;
+          }
+          if (!this.options.verifyClient(info)) return abortHandshake(socket, 401);
+        }
+        this.completeUpgrade(extensions, key, protocols, req, socket, head, cb);
+      }
+      /**
+       * Upgrade the connection to WebSocket.
+       *
+       * @param {Object} extensions The accepted extensions
+       * @param {String} key The value of the `Sec-WebSocket-Key` header
+       * @param {Set} protocols The subprotocols
+       * @param {http.IncomingMessage} req The request object
+       * @param {Duplex} socket The network socket between the server and client
+       * @param {Buffer} head The first packet of the upgraded stream
+       * @param {Function} cb Callback
+       * @throws {Error} If called more than once with the same socket
+       * @private
+       */
+      completeUpgrade(extensions, key, protocols, req, socket, head, cb) {
+        if (!socket.readable || !socket.writable) return socket.destroy();
+        if (socket[kWebSocket]) {
+          throw new Error(
+            "server.handleUpgrade() was called more than once with the same socket, possibly due to a misconfiguration"
+          );
+        }
+        if (this._state > RUNNING) return abortHandshake(socket, 503);
+        const digest = createHash4("sha1").update(key + GUID).digest("base64");
+        const headers = [
+          "HTTP/1.1 101 Switching Protocols",
+          "Upgrade: websocket",
+          "Connection: Upgrade",
+          `Sec-WebSocket-Accept: ${digest}`
+        ];
+        const ws = new this.options.WebSocket(null, void 0, this.options);
+        if (protocols.size) {
+          const protocol = this.options.handleProtocols ? this.options.handleProtocols(protocols, req) : protocols.values().next().value;
+          if (protocol) {
+            headers.push(`Sec-WebSocket-Protocol: ${protocol}`);
+            ws._protocol = protocol;
+          }
+        }
+        if (extensions[PerMessageDeflate2.extensionName]) {
+          const params = extensions[PerMessageDeflate2.extensionName].params;
+          const value = extension2.format({
+            [PerMessageDeflate2.extensionName]: [params]
+          });
+          headers.push(`Sec-WebSocket-Extensions: ${value}`);
+          ws._extensions = extensions;
+        }
+        this.emit("headers", headers, req);
+        socket.write(headers.concat("\r\n").join("\r\n"));
+        socket.removeListener("error", socketOnError);
+        ws.setSocket(socket, head, {
+          allowSynchronousEvents: this.options.allowSynchronousEvents,
+          maxBufferedChunks: this.options.maxBufferedChunks,
+          maxFragments: this.options.maxFragments,
+          maxPayload: this.options.maxPayload,
+          skipUTF8Validation: this.options.skipUTF8Validation
+        });
+        if (this.clients) {
+          this.clients.add(ws);
+          ws.on("close", () => {
+            this.clients.delete(ws);
+            if (this._shouldEmitClose && !this.clients.size) {
+              process.nextTick(emitClose, this);
+            }
+          });
+        }
+        cb(ws, req);
+      }
+    };
+    module.exports = WebSocketServer2;
+    function addListeners(server, map) {
+      for (const event of Object.keys(map)) server.on(event, map[event]);
+      return function removeListeners() {
+        for (const event of Object.keys(map)) {
+          server.removeListener(event, map[event]);
+        }
+      };
+    }
+    function emitClose(server) {
+      server._state = CLOSED;
+      server.emit("close");
+    }
+    function socketOnError() {
+      this.destroy();
+    }
+    function abortHandshake(socket, code, message, headers) {
+      message = message || http.STATUS_CODES[code];
+      headers = {
+        Connection: "close",
+        "Content-Type": "text/html",
+        "Content-Length": Buffer.byteLength(message),
+        ...headers
+      };
+      socket.once("finish", socket.destroy);
+      socket.end(
+        `HTTP/1.1 ${code} ${http.STATUS_CODES[code]}\r
+` + Object.keys(headers).map((h) => `${h}: ${headers[h]}`).join("\r\n") + "\r\n\r\n" + message
+      );
+    }
+    function abortHandshakeOrEmitwsClientError(server, req, socket, code, message, headers) {
+      if (server.listenerCount("wsClientError")) {
+        const err = new Error(message);
+        Error.captureStackTrace(err, abortHandshakeOrEmitwsClientError);
+        server.emit("wsClientError", err, socket, req);
+      } else {
+        abortHandshake(socket, code, message, headers);
+      }
+    }
   }
 });
 
@@ -12622,15 +21290,15 @@ var initializer2 = (inst, issues) => {
   if (_installedErrorProtos.has(proto))
     return;
   _installedErrorProtos.add(proto);
-  _lazyMethod(proto, "format", (self) => (mapper) => formatError(self, mapper));
-  _lazyMethod(proto, "flatten", (self) => (mapper) => flattenError(self, mapper));
-  _lazyMethod(proto, "addIssue", (self) => (issue2) => {
-    self.issues.push(issue2);
-    self.message = JSON.stringify(self.issues, jsonStringifyReplacer, 2);
+  _lazyMethod(proto, "format", (self2) => (mapper) => formatError(self2, mapper));
+  _lazyMethod(proto, "flatten", (self2) => (mapper) => flattenError(self2, mapper));
+  _lazyMethod(proto, "addIssue", (self2) => (issue2) => {
+    self2.issues.push(issue2);
+    self2.message = JSON.stringify(self2.issues, jsonStringifyReplacer, 2);
   });
-  _lazyMethod(proto, "addIssues", (self) => (issues2) => {
-    self.issues.push(...issues2);
-    self.message = JSON.stringify(self.issues, jsonStringifyReplacer, 2);
+  _lazyMethod(proto, "addIssues", (self2) => (issues2) => {
+    self2.issues.push(...issues2);
+    self2.message = JSON.stringify(self2.issues, jsonStringifyReplacer, 2);
   });
   Object.defineProperty(proto, "isEmpty", {
     configurable: true,
@@ -13226,7 +21894,7 @@ var ZodObject = /* @__PURE__ */ $constructor("ZodObject", (inst, def) => {
   $ZodObjectJIT.init(inst, def);
   ZodType.init(inst, def);
   inst._zod.processJSONSchema = (ctx, json, params) => objectProcessor(inst, ctx, json, params);
-  util_exports.installLazyProp(inst, "shape", (self) => self._zod.def.shape, false);
+  util_exports.installLazyProp(inst, "shape", (self2) => self2._zod.def.shape, false);
 }, {
   keyof() {
     return _enum(Object.keys(this._zod.def.shape));
@@ -17366,6 +26034,189 @@ function createMeta(deps = {}) {
   return { status, cached: cached2, connect, isRunning: () => running !== null };
 }
 
+// src/bell.mjs
+var import_realtime_js = __toESM(require_main(), 1);
+
+// node_modules/ws/wrapper.mjs
+var import_stream = __toESM(require_stream(), 1);
+var import_extension = __toESM(require_extension(), 1);
+var import_permessage_deflate = __toESM(require_permessage_deflate(), 1);
+var import_receiver = __toESM(require_receiver(), 1);
+var import_sender = __toESM(require_sender(), 1);
+var import_subprotocol = __toESM(require_subprotocol(), 1);
+var import_websocket = __toESM(require_websocket(), 1);
+var import_websocket_server = __toESM(require_websocket_server(), 1);
+var wrapper_default = import_websocket.default;
+
+// src/bell.mjs
+var BELL_EVENT = "bell";
+var PRESENCE_KEY = "iron";
+var JUNTA_MS = 300;
+var TICKET_MS = 6 * 60 * 6e4;
+var BACKOFF_MAX_MS = 6e4;
+var num = (env, nome, padrao, min, max) => {
+  const n = Number(env?.[nome]);
+  return Number.isFinite(n) && n >= min && n <= max ? n : padrao;
+};
+function createBell({ ticket, onRing, onState, log: log2, version: version2, session, env = process.env }) {
+  const ticketMs = num(env, "IRON_OFFICE_BELL_TICKET_MS", TICKET_MS, 1e3, TICKET_MS);
+  const heartbeatMs = num(env, "IRON_OFFICE_BELL_HEARTBEAT_MS", 25e3, 200, 6e4);
+  let client = null;
+  let channel = null;
+  let stopped2 = false;
+  let backoff2 = 0;
+  let retry = null;
+  let renew = null;
+  let junta = null;
+  let up = false;
+  let gen = 0;
+  let current = null;
+  function setUp(v, info) {
+    if (v === up) return;
+    up = v;
+    onState(v ? "up" : "down", info);
+  }
+  function teardown() {
+    gen++;
+    const c = client, ch = channel;
+    client = null;
+    channel = null;
+    if (ch) {
+      try {
+        ch.untrack?.();
+      } catch {
+      }
+    }
+    if (c) {
+      try {
+        c.removeAllChannels?.();
+      } catch {
+      }
+      try {
+        c.disconnect?.();
+      } catch {
+      }
+    }
+  }
+  function agenda(motivo, novoBilhete) {
+    if (stopped2) return;
+    teardown();
+    setUp(false, motivo);
+    clearTimeout(retry);
+    backoff2 = Math.min(backoff2 ? backoff2 * 2 : 1e3, BACKOFF_MAX_MS);
+    log2(`campainha fora (${motivo}); tenta de novo em ${Math.round(backoff2 / 1e3)} s`);
+    retry = setTimeout(() => connect(novoBilhete), backoff2);
+    retry.unref?.();
+  }
+  function ring() {
+    if (junta) return;
+    junta = setTimeout(() => {
+      junta = null;
+      if (!stopped2) onRing();
+    }, JUNTA_MS);
+    junta.unref?.();
+  }
+  async function pedeBilhete2() {
+    let t;
+    try {
+      t = await ticket();
+    } catch (e) {
+      t = null;
+      log2(`bilhete da campainha falhou: ${String(e?.message ?? e).slice(0, 80)}`);
+    }
+    if (!t || typeof t !== "object") return null;
+    const ok = t.mode === "bell" && typeof t.topic === "string" && /^[0-9a-f]{64}$/.test(t.topic) && typeof t.url === "string" && /^wss?:\/\//.test(t.url) && typeof t.anon_key === "string" && t.anon_key.length > 0;
+    return ok ? t : { mode: "poll" };
+  }
+  async function connect(novoBilhete = false) {
+    if (stopped2) return;
+    if (novoBilhete || !current) {
+      const t2 = await pedeBilhete2();
+      if (stopped2) return;
+      if (!t2) return agenda("sem bilhete", true);
+      if (t2.mode !== "bell") {
+        log2("campainha desligada no site: volta ao la\xE7o");
+        stop();
+        onState("off");
+        return;
+      }
+      current = t2;
+    }
+    const my = ++gen;
+    const t = current;
+    client = new import_realtime_js.RealtimeClient(t.url, {
+      params: { apikey: t.anon_key },
+      transport: wrapper_default,
+      heartbeatIntervalMs: heartbeatMs,
+      // quem reconecta é este módulo (com bilhete novo quando precisa); o cliente não insiste sozinho
+      reconnectAfterMs: () => 24 * 60 * 6e4,
+      heartbeatCallback: (status) => {
+        if (my === gen && (status === "timeout" || status === "disconnected")) agenda(`batimento: ${status}`, false);
+      },
+      logger: () => {
+      }
+    });
+    const ch = client.channel(t.topic, { config: { broadcast: { self: false }, presence: { key: PRESENCE_KEY }, private: false } });
+    channel = ch;
+    ch.on("broadcast", { event: BELL_EVENT }, () => {
+      if (my === gen) ring();
+    });
+    ch.subscribe(async (status) => {
+      if (my !== gen || stopped2) return;
+      if (status === "SUBSCRIBED") {
+        backoff2 = 0;
+        try {
+          await ch.track({ v: version2, session });
+        } catch {
+        }
+        setUp(true);
+      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+        agenda(status === "TIMED_OUT" ? "entrada demorou" : "entrada recusada", true);
+      } else if (status === "CLOSED") {
+        agenda("canal fechou", false);
+      }
+    });
+  }
+  function start() {
+    stopped2 = false;
+    connect(true);
+    clearInterval(renew);
+    renew = setInterval(() => {
+      if (!stopped2) {
+        teardown();
+        setUp(false, "bilhete renovado");
+        connect(true);
+      }
+    }, ticketMs);
+    renew.unref?.();
+  }
+  function stop() {
+    stopped2 = true;
+    clearTimeout(retry);
+    clearTimeout(junta);
+    clearInterval(renew);
+    teardown();
+    up = false;
+  }
+  return { start, stop, isUp: () => up };
+}
+
+// src/ritmo.mjs
+var RITMO = { min: 2e3, max: 12e4, fast: 2e3, slow: 15e3 };
+var prende = (n) => Math.min(RITMO.max, Math.max(RITMO.min, n));
+function proximaEspera({ pollMs, dashboardOpen, vazioMs }) {
+  const doSite = Number.isFinite(pollMs) && pollMs > 0 ? prende(Number(pollMs)) : null;
+  const base = doSite ?? (dashboardOpen ? RITMO.fast : RITMO.slow);
+  const v = Number.isFinite(vazioMs) && vazioMs > 0 ? vazioMs : 0;
+  if (dashboardOpen) {
+    if (v >= 18e4) return prende(Math.max(base, 1e4));
+    if (v >= 6e4) return prende(Math.max(base, 5e3));
+    return base;
+  }
+  if (v >= 30 * 6e4) return prende(Math.max(base, 3e4));
+  return base;
+}
+
 // src/server.mjs
 import { fileURLToPath } from "node:url";
 
@@ -17584,7 +26435,7 @@ function envAskCheck(text2, options, { home = homedir3(), platform = process.pla
 }
 
 // src/server.mjs
-var VERSION = "0.41.1";
+var VERSION = "0.42.0";
 var PAGE_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 var BASE = (process.env.IRON_OFFICE_URL || "https://ironoffice.app").replace(/\/+$/, "");
 var KEY_PATH = join5(homedir4(), ".claude", "iron-office-api-key");
@@ -17592,10 +26443,29 @@ var LOCK_DIR = join5(homedir4(), ".iron");
 var LOCK_PATH = join5(LOCK_DIR, "office.lock");
 var DEFAULT_CONVERSATION = "00000000-0000-0000-0000-000000000001";
 var FAST_MS = 2e3;
-var SLOW_MS = 15e3;
 var MAX_BACKOFF_MS = 6e4;
 var AUTH_PAUSE_MS = 5 * 6e4;
 var PRESENCE_MS = 3e4;
+var PRESENCE_BELL_MS = 15 * 6e4;
+var BELL_FALLBACK_MS = (() => {
+  const n = Number(process.env.IRON_OFFICE_BELL_FALLBACK_MS);
+  return Number.isFinite(n) && n >= 200 && n <= 3e4 ? n : 3e4;
+})();
+var GARANTIA_PADRAO_MS = 15 * 6e4;
+function garantiaMs(t) {
+  const e = Number(process.env.IRON_OFFICE_GARANTIA_MS);
+  if (Number.isFinite(e) && e >= 200 && e <= 36e5) return e;
+  const n = Number(t?.garantia_ms);
+  return Number.isFinite(n) && n >= 6e4 && n <= 36e5 ? n : GARANTIA_PADRAO_MS;
+}
+var REPULL_MS = (() => {
+  const n = Number(process.env.IRON_OFFICE_REPULL_MS);
+  return Number.isFinite(n) && n >= 200 && n <= 65e3 ? n : 65e3;
+})();
+var TICKET_POLL_MS = (() => {
+  const n = Number(process.env.IRON_OFFICE_TICKET_POLL_MS);
+  return Number.isFinite(n) && n >= 200 && n <= 30 * 6e4 ? n : 30 * 6e4;
+})();
 var RETAKE_MS = (() => {
   const n = Number(process.env.IRON_OFFICE_RETAKE_MS);
   return Number.isFinite(n) && n >= 200 && n <= 15e3 ? n : 15e3;
@@ -17703,7 +26573,12 @@ var state = {
   lastPullAt: null,
   lastPullError: null,
   dashboardOpen: false,
-  authPausedUntil: 0
+  authPausedUntil: 0,
+  // 0.42.0 (onda 88): "campainha" (ouvindo) ou "laço" (perguntando); conexão da campainha: ligada/fora/—
+  ritmo: "la\xE7o",
+  bellConn: "\u2014",
+  pollMs: null,
+  vazioDesde: Date.now()
 };
 var lastStoreId = null;
 var KIND_LABEL = { shopify: "Loja Shopify", cliente: "Cliente", negocio: "Neg\xF3cio sem loja" };
@@ -17726,7 +26601,7 @@ var ASK_LINKS = ["dropkiller", "shopify", "droplatam", "releasit"];
 var SLIM_KEYS = ["status", "total", "supplier_cost", "shipping", "created_at", "currency"];
 var STATUS_OK = /^[\p{L}_ ()\-.,]{1,60}$/u;
 var DATE_OK = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)?(?:Z|[+-]\d{2}:?\d{2})?$/;
-var num = (v) => v === null || typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : void 0;
+var num2 = (v) => v === null || typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : void 0;
 function slimOrders(list2) {
   return list2.map((o) => {
     const out = {};
@@ -17734,7 +26609,7 @@ function slimOrders(list2) {
     if (typeof o.status === "string" && STATUS_OK.test(o.status.trim())) out.status = o.status.trim();
     for (const k of ["total", "supplier_cost", "shipping"]) {
       if (!(k in o)) continue;
-      const v = num(o[k]);
+      const v = num2(o[k]);
       if (v !== void 0) out[k] = v;
     }
     if (typeof o.created_at === "string" && DATE_OK.test(o.created_at.trim())) out.created_at = o.created_at.trim();
@@ -18493,6 +27368,7 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
         `Modo: ${MODE_LABEL[mode]}`,
         `\xDAltimo pull: ${state.lastPullAt ?? "nenhum ainda"}${state.lastPullError ? ` (erro: ${state.lastPullError})` : ""}`,
         `Dashboard aberto: ${state.dashboardOpen ? "sim" : "n\xE3o"}`,
+        `Ritmo: ${state.ritmo === "campainha" ? "campainha (o site avisa quando chega mensagem)" : "la\xE7o (pergunta ao site de tempos em tempos)"}${state.ritmo === "campainha" ? ` \xB7 conex\xE3o: ${state.bellConn}` : ""}`,
         `Pasta: ${process.cwd()}`
       ].join("\n")
     );
@@ -18881,13 +27757,13 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
     if (args.dry_run !== void 0 && args.dry_run !== null && typeof args.dry_run !== "boolean") return text("dry_run tem que ser true ou false.", true);
     const body = { terms, ...args.country ? { country: args.country } : {}, ...args.count ? { count: args.count } : {}, dry_run: args.dry_run === true, ...typeof args.quote === "string" ? { quote: args.quote.slice(0, 120) } : {} };
     const safe = (v, max) => typeof v === "string" ? redactKeys(v, max).text : null;
-    const num2 = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
-    const slimItem = (a) => ({ page_name: safe(a?.page_name, 120), days: num2(a?.days), is_active: a?.is_active === true, ads_count: num2(a?.ads_count), collation_count: num2(a?.collation_count), link_url: safe(a?.link_url, 200), host: safe(a?.host, 200), cta_text: safe(a?.cta_text, 60), title: safe(a?.title, 120), body: safe(a?.body, 240), platforms: Array.isArray(a?.platforms) ? a.platforms.filter((p) => typeof p === "string").slice(0, 8) : [] });
-    const slimRef = (r) => ({ host: safe(r?.host, 200), link_url: typeof r?.link_url === "string" ? pageUrlArg(r.link_url) : null, ad_library_url: typeof r?.ad_library_url === "string" ? pageUrlArg(r.ad_library_url) : null, page_name: safe(r?.page_name, 120), start_date: num2(r?.start_date), days: num2(r?.days), ads_active: num2(r?.ads_active), marketplace: r?.marketplace === true, category: safe(r?.category, 40), hits: num2(r?.hits) });
+    const num3 = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
+    const slimItem = (a) => ({ page_name: safe(a?.page_name, 120), days: num3(a?.days), is_active: a?.is_active === true, ads_count: num3(a?.ads_count), collation_count: num3(a?.collation_count), link_url: safe(a?.link_url, 200), host: safe(a?.host, 200), cta_text: safe(a?.cta_text, 60), title: safe(a?.title, 120), body: safe(a?.body, 240), platforms: Array.isArray(a?.platforms) ? a.platforms.filter((p) => typeof p === "string").slice(0, 8) : [] });
+    const slimRef = (r) => ({ host: safe(r?.host, 200), link_url: typeof r?.link_url === "string" ? pageUrlArg(r.link_url) : null, ad_library_url: typeof r?.ad_library_url === "string" ? pageUrlArg(r.ad_library_url) : null, page_name: safe(r?.page_name, 120), start_date: num3(r?.start_date), days: num3(r?.days), ads_active: num3(r?.ads_active), marketplace: r?.marketplace === true, category: safe(r?.category, 40), hits: num3(r?.hits) });
     const slimDropped = (r) => ({ host: safe(r?.host, 200), page_name: safe(r?.page_name, 120), reason: r?.reason === "marketplace" ? "marketplace" : "sem o produto" });
     try {
       const res = await api(`/api/stores/${id}/spy`, { method: "POST", body, timeoutMs: 27e4 });
-      const pick2 = { ok: res.ok === true, estimate_usd: num2(res.estimate_usd), runs_left: num2(res.runs_left), quote: safe(res.quote, 120), quote_expires_at: safe(res.quote_expires_at, 40), run_id: safe(res.run_id, 40) };
+      const pick2 = { ok: res.ok === true, estimate_usd: num3(res.estimate_usd), runs_left: num3(res.runs_left), quote: safe(res.quote, 120), quote_expires_at: safe(res.quote_expires_at, 40), run_id: safe(res.run_id, 40) };
       if (Array.isArray(res.references)) pick2.references = res.references.slice(0, 5).map(slimRef).filter((r) => r.link_url);
       if (Array.isArray(res.dropped)) pick2.dropped = res.dropped.slice(0, 10).map(slimDropped);
       if (res.searched && typeof res.searched === "object") pick2.searched = { terms: Array.isArray(res.searched.terms) ? res.searched.terms.map((t) => safe(t, 60)) : [], country: safe(res.searched.country, 2), tokens: Array.isArray(res.searched.tokens) ? res.searched.tokens.filter((t) => typeof t === "string").slice(0, 12).map((t) => safe(t, 30)) : [] };
@@ -19319,7 +28195,10 @@ async function pullOnce() {
   const data = await api("/api/chat/pull");
   state.lastPullAt = (/* @__PURE__ */ new Date()).toISOString();
   state.lastPullError = null;
+  const abriu = data?.dashboard_open === true && !state.dashboardOpen;
   state.dashboardOpen = data?.dashboard_open === true;
+  state.pollMs = Number.isFinite(data?.poll_ms) ? data.poll_ms : null;
+  if (abriu) state.vazioDesde = Date.now();
   const toAck = [];
   const messages = Array.isArray(data?.messages) ? data.messages : [];
   for (const m of messages) {
@@ -19376,34 +28255,198 @@ ${linhasFotos(await baixarFotos(fotos, store))}` : content;
       log(`confirma\xE7\xE3o falhou (o banco reentrega em 60 s): ${e.message}`);
     }
   }
+  if (messages.length > 0) state.vazioDesde = Date.now();
+  return messages.length;
 }
+var loopGen = 0;
+var loopRunning = false;
 async function pullLoop() {
-  while (!stopped) {
-    let wait;
-    try {
-      await pullOnce();
-      backoff = 0;
-      authWarned = false;
-      wait = state.dashboardOpen ? FAST_MS : SLOW_MS;
-    } catch (e) {
-      state.lastPullError = e.message;
-      if (e instanceof AuthError) {
-        if (!authWarned) {
-          authWarned = true;
-          await notify(
-            "Iron Office: a chave em ~/.claude/iron-office-api-key \xE9 inv\xE1lida. Refa\xE7a o passo 2 (Ligar o Iron) do onboarding em https://ironoffice.app/onboarding e rode de novo `npx iron-edge office`.",
-            { chat_id: "system", message_id: `system-${Date.now()}`, user: "system", ts: (/* @__PURE__ */ new Date()).toISOString() }
-          );
-        }
-        state.authPausedUntil = Date.now() + AUTH_PAUSE_MS;
-        wait = AUTH_PAUSE_MS;
-      } else {
-        backoff = Math.min(backoff ? backoff * 2 : FAST_MS, MAX_BACKOFF_MS);
-        wait = backoff;
+  const my = ++loopGen;
+  loopRunning = true;
+  try {
+    while (!stopped && my === loopGen) {
+      let wait;
+      try {
+        await pullSerial();
+        backoff = 0;
+        authWarned = false;
+        wait = proximaEspera({ pollMs: state.pollMs, dashboardOpen: state.dashboardOpen, vazioMs: Date.now() - state.vazioDesde });
+      } catch (e) {
+        wait = await pullErro(e);
       }
+      await new Promise((r) => setTimeout(r, wait));
     }
-    await new Promise((r) => setTimeout(r, wait));
+  } finally {
+    if (my === loopGen) loopRunning = false;
   }
+}
+function stopLoop() {
+  loopGen++;
+  loopRunning = false;
+}
+async function pullErro(e) {
+  state.lastPullError = e.message;
+  if (e instanceof AuthError) {
+    if (!authWarned) {
+      authWarned = true;
+      await notify(
+        "Iron Office: a chave em ~/.claude/iron-office-api-key \xE9 inv\xE1lida. Refa\xE7a o passo 2 (Ligar o Iron) do onboarding em https://ironoffice.app/onboarding e rode de novo `npx iron-edge office`.",
+        { chat_id: "system", message_id: `system-${Date.now()}`, user: "system", ts: (/* @__PURE__ */ new Date()).toISOString() }
+      );
+    }
+    state.authPausedUntil = Date.now() + AUTH_PAUSE_MS;
+    return AUTH_PAUSE_MS;
+  }
+  backoff = Math.min(backoff ? backoff * 2 : FAST_MS, MAX_BACKOFF_MS);
+  return backoff;
+}
+var pullInFlight = null;
+var pullAgain = false;
+var repullTimer = null;
+async function pullSerial() {
+  if (pullInFlight) {
+    pullAgain = true;
+    return pullInFlight;
+  }
+  pullInFlight = (async () => {
+    try {
+      let n;
+      do {
+        pullAgain = false;
+        n = await pullOnce();
+        if (n > 0 && state.ritmo === "campainha") {
+          clearTimeout(repullTimer);
+          repullTimer = setTimeout(() => bellPull("reentrega"), REPULL_MS);
+          repullTimer.unref?.();
+        }
+      } while (pullAgain && !stopped);
+      return n;
+    } finally {
+      pullInFlight = null;
+    }
+  })();
+  return pullInFlight;
+}
+var bellBackoffUntil = 0;
+async function bellPull(motivo) {
+  if (stopped || Date.now() < state.authPausedUntil || Date.now() < bellBackoffUntil) return;
+  try {
+    await pullSerial();
+    backoff = 0;
+    authWarned = false;
+  } catch (e) {
+    const wait = await pullErro(e);
+    bellBackoffUntil = Date.now() + Math.min(wait, MAX_BACKOFF_MS);
+    log(`pull da campainha (${motivo}) falhou: ${e.message}`);
+  }
+}
+var bell = null;
+var garantiaTimer = null;
+var fallbackTimer = null;
+var ticketPollTimer = null;
+var ultimoBilhete = null;
+async function pedeBilhete() {
+  try {
+    const t = await api("/api/chat/ticket", { method: "POST", body: { v: VERSION } });
+    ultimoBilhete = t;
+    return t;
+  } catch (e) {
+    if (e instanceof AuthError) throw e;
+    if (e.status !== 404) log(`bilhete da campainha falhou: ${String(e.message).slice(0, 80)}`);
+    return null;
+  }
+}
+function setPresenceEvery(ms) {
+  if (presenceTimer) clearInterval(presenceTimer);
+  presenceTimer = setInterval(() => {
+    if (Date.now() >= state.authPausedUntil) presenceOnce();
+  }, ms);
+  presenceTimer.unref();
+}
+function modoLaco(motivo) {
+  if (bell) {
+    bell.stop();
+    bell = null;
+  }
+  clearInterval(garantiaTimer);
+  garantiaTimer = null;
+  clearTimeout(fallbackTimer);
+  fallbackTimer = null;
+  clearTimeout(repullTimer);
+  if (state.ritmo !== "la\xE7o") log(`ritmo: la\xE7o (${motivo})`);
+  state.ritmo = "la\xE7o";
+  state.bellConn = "\u2014";
+  setPresenceEvery(PRESENCE_MS);
+  if (!loopRunning) pullLoop();
+  clearInterval(ticketPollTimer);
+  ticketPollTimer = setInterval(async () => {
+    if (stopped || state.ritmo !== "la\xE7o" || Date.now() < state.authPausedUntil) return;
+    const t = await pedeBilhete().catch(() => null);
+    if (t?.mode === "bell") modoCampainha();
+  }, TICKET_POLL_MS);
+  ticketPollTimer.unref();
+}
+function modoCampainha() {
+  if (stopped || bell) return;
+  clearInterval(ticketPollTimer);
+  ticketPollTimer = null;
+  state.ritmo = "campainha";
+  state.bellConn = "ligando";
+  log("ritmo: campainha (o site avisa quando chega mensagem)");
+  if (!loopRunning) pullLoop();
+  let primeiro = true;
+  bell = createBell({
+    ticket: async () => primeiro ? (primeiro = false, ultimoBilhete) : pedeBilhete(),
+    onRing: () => bellPull("toque"),
+    onState: (st) => {
+      if (stopped) return;
+      if (st === "off") {
+        bell = null;
+        modoLaco("campainha desligada no site");
+        return;
+      }
+      if (st === "up") {
+        state.bellConn = "ligada";
+        clearTimeout(fallbackTimer);
+        fallbackTimer = null;
+        stopLoop();
+        bellPull("conectou");
+        return;
+      }
+      state.bellConn = "fora";
+      if (!fallbackTimer && !loopRunning) {
+        fallbackTimer = setTimeout(() => {
+          fallbackTimer = null;
+          if (!stopped && bell && !bell.isUp() && !loopRunning) {
+            log("campainha fora h\xE1 mais de 30 s: la\xE7o at\xE9 religar");
+            pullLoop();
+          }
+        }, BELL_FALLBACK_MS);
+        fallbackTimer.unref();
+      }
+    },
+    log,
+    version: VERSION,
+    session: SESSION_ID
+  });
+  setPresenceEvery(PRESENCE_BELL_MS);
+  clearInterval(garantiaTimer);
+  garantiaTimer = setInterval(() => {
+    if (bell?.isUp()) bellPull("garantia");
+  }, garantiaMs(ultimoBilhete));
+  garantiaTimer.unref();
+  bell.start();
+}
+async function iniciaRitmo() {
+  let t = null;
+  try {
+    t = await pedeBilhete();
+  } catch {
+    t = null;
+  }
+  if (stopped) return;
+  if (t?.mode === "bell") modoCampainha();
+  else modoLaco(t ? "campainha desligada no site" : "site sem campainha");
 }
 var SESSION_ID = process.env.CLAUDE_SESSION_ID ?? String(process.pid);
 var presenceTimer = null;
@@ -19515,11 +28558,8 @@ function becomeActive() {
   presenceOnce();
   arsenalOnce();
   setInterval(arsenalOnce, ARSENAL_MS).unref();
-  presenceTimer = setInterval(() => {
-    if (Date.now() >= state.authPausedUntil) presenceOnce();
-  }, PRESENCE_MS);
-  presenceTimer.unref();
-  pullLoop();
+  setPresenceEvery(PRESENCE_MS);
+  iniciaRitmo();
 }
 async function maybeStart() {
   if (started || !initialized || mode === "starting" || stopped) return;
@@ -19604,7 +28644,15 @@ async function shutdown() {
   if (shuttingDown) return;
   shuttingDown = true;
   stopped = true;
+  stopLoop();
   await byeOnce();
+  if (bell) {
+    try {
+      bell.stop();
+    } catch {
+    }
+    bell = null;
+  }
   releaseLock();
   process.exit(0);
 }

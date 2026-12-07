@@ -2935,7 +2935,7 @@ async function runHook(home, url, input, channel = "1", hookPath = HOOK) {
   const g = js(s, 18);
   check("59 image_generate com 2+ imagens: 'proximo' manda a ask com images, nunca os links", /`ask` com `images`/.test(g.proximo ?? "") && g.images?.length === 2 && !/sign\.supabase/.test(txt(s, 18)), txt(s, 18));
   const init = s.out.find((o) => o.msg.id === 1)?.msg.result;
-  check("59 bloco de instruções no tamanho atual (BLOCO_ATUAL) e sem image_get nele", (init?.instructions ?? "").length === BLOCO_ATUAL && !(init?.instructions ?? "").includes("image_get") && init?.serverInfo?.version === VERSAO_ATUAL && VERSAO_ATUAL === "0.41.1", `${(init?.instructions ?? "").length} ${init?.serverInfo?.version}`);
+  check("59 bloco de instruções no tamanho atual (BLOCO_ATUAL) e sem image_get nele", (init?.instructions ?? "").length === BLOCO_ATUAL && !(init?.instructions ?? "").includes("image_get") && init?.serverInfo?.version === VERSAO_ATUAL && VERSAO_ATUAL === "0.42.0", `${(init?.instructions ?? "").length} ${init?.serverInfo?.version}`);
   s.p.kill();
   f.srv.close();
 }
@@ -3716,6 +3716,191 @@ async function runHook(home, url, input, channel = "1", hookPath = HOOK) {
   check("82.1 versão pedida vai pro site", f.calls.some((c) => c.path === `/api/images/${IMG}/logo` && c.body?.variant === "escuro" && c.body?.position === "inf_esq" && c.body?.size === "pequeno"));
   s.p.kill();
   f.srv.close();
+}
+
+// ─── onda 88 (0.42.0): campainha ────────────────────────────────────────────────────────────────────────
+// Realtime falso: protocolo Phoenix v2 em texto ([join_ref, ref, topic, event, payload]).
+async function fakeRealtime() {
+  const { WebSocketServer } = await import("ws");
+  const { createServer: cs } = await import("node:http");
+  const http = cs();
+  const wss = new WebSocketServer({ server: http, path: "/realtime/v1/websocket" });
+  const st = { joins: [], tracks: [], sockets: new Set(), bloqueado: false, conexoes: 0 };
+  wss.on("connection", (ws) => {
+    if (st.bloqueado) return ws.terminate();
+    st.conexoes++;
+    st.sockets.add(ws);
+    ws.topics = new Set();
+    ws.on("close", () => st.sockets.delete(ws));
+    ws.on("message", (raw) => {
+      let m; try { m = JSON.parse(String(raw)); } catch { return; }
+      if (!Array.isArray(m)) return;
+      const [jr, ref, topic, ev, payload] = m;
+      const reply = (response = {}) => ws.send(JSON.stringify([jr, ref, topic, "phx_reply", { status: "ok", response }]));
+      if (ev === "phx_join") { ws.topics.add(topic); st.joins.push({ topic, at: Date.now(), config: payload?.config }); return reply({ postgres_changes: [] }); }
+      if (ev === "presence") { st.tracks.push({ topic, payload }); return reply(); }
+      if (ev === "phx_leave") { ws.topics.delete(topic); return reply(); }
+      reply();
+    });
+  });
+  await new Promise((r) => http.listen(0, "127.0.0.1", r));
+  const url = `ws://127.0.0.1:${http.address().port}/realtime/v1`;
+  return {
+    url, st,
+    ring(topic, n = 1) { for (const ws of st.sockets) if (ws.topics.has(topic)) for (let i = 0; i < n; i++) ws.send(JSON.stringify([null, null, topic, "broadcast", { type: "broadcast", event: "bell", payload: { t: "bell" } }])); },
+    derruba() { for (const ws of st.sockets) ws.terminate(); },
+    close() { for (const ws of st.sockets) ws.terminate(); wss.close(); http.close(); },
+  };
+}
+const TOPICO = "c0ffee".repeat(10) + "abcd";
+const call = (s, id, name, args) => s.send({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } });
+const txt = (s, id) => s.out.find((o) => o.msg.id === id)?.msg.result?.content?.[0]?.text ?? "";
+const pulls = (f, desde = 0) => f.calls.filter((c) => c.path === "/api/chat/pull" && c.at >= desde);
+const espera = async (cond, ms = 5000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (cond()) return true; await sleep(50); } return cond(); };
+
+{
+  console.log("onda 88 · campainha");
+  const rt = await fakeRealtime();
+  const f = await fakeOffice((c) => {
+    if (c.path === "/api/chat/ticket") return { json: { mode: "bell", topic: TOPICO, url: rt.url, anon_key: "anon", poll_ms: { fast: 2000, slow: 15000 }, garantia_ms: 900000 } };
+    if (c.path === "/api/chat/pull") return { json: { messages: [], dashboard_open: false, poll_ms: 15000 } };
+  });
+  const s = startServer(casa(), f.url, { IRON_OFFICE_CHANNEL: "1" });
+  s.handshake();
+  const entrou = await espera(() => rt.st.tracks.length > 0, 6000);
+  check("88 bilhete com a chave e entrada no tópico com presença 'iron' (versão e sessão)", entrou
+    && f.calls.some((c) => c.path === "/api/chat/ticket" && c.method === "POST" && c.key === KEY)
+    && rt.st.joins[0]?.topic === `realtime:${TOPICO}` && rt.st.joins[0]?.config?.presence?.key === "iron" && rt.st.joins[0]?.config?.private === false
+    && rt.st.tracks[0]?.payload?.payload?.v === VERSAO_ATUAL && typeof rt.st.tracks[0]?.payload?.payload?.session === "string",
+    JSON.stringify({ joins: rt.st.joins, tracks: rt.st.tracks }));
+  await sleep(600);
+  check("88 pull ao conectar", pulls(f, rt.st.joins[0]?.at ?? 0).length >= 1);
+  const t0 = Date.now();
+  await sleep(400);
+  const antes = pulls(f, t0).length;
+  rt.ring(`realtime:${TOPICO}`);
+  await sleep(700);
+  const depois1 = pulls(f, t0).length;
+  check("88 toque → 1 pull", depois1 - antes === 1, `${antes} → ${depois1}`);
+  const t1 = Date.now();
+  rt.ring(`realtime:${TOPICO}`, 5);
+  await sleep(800);
+  check("88 5 toques juntos → 1 pull", pulls(f, t1).length === 1, String(pulls(f, t1).length));
+  const t2 = Date.now();
+  await sleep(3000);
+  check("88 sem toque e garantia de 15 min: nenhum pull, nenhum batimento pela Vercel", pulls(f, t2).length === 0 && f.calls.filter((c) => c.path === "/api/chat/presence" && c.at >= t2).length === 0);
+  call(s, 50, "status", {});
+  await sleep(300);
+  const st = txt(s, 50);
+  check("88 status mostra o ritmo campainha e a conexão, e nunca o tópico", /Ritmo: campainha/.test(st) && /conexão: ligada/.test(st) && !st.includes(TOPICO), st);
+  check("88 tópico não aparece no log", !s.stderr().includes(TOPICO) && !s.stderr().includes(TOPICO.slice(0, 16)));
+  s.p.kill();
+  f.srv.close();
+  rt.close();
+}
+
+{
+  console.log("onda 88 · garantia");
+  const rt = await fakeRealtime();
+  const f = await fakeOffice((c) => {
+    if (c.path === "/api/chat/ticket") return { json: { mode: "bell", topic: TOPICO, url: rt.url, anon_key: "anon", garantia_ms: 900000 } };
+    if (c.path === "/api/chat/pull") return { json: { messages: [], dashboard_open: false } };
+  });
+  const s = startServer(casa(), f.url, { IRON_OFFICE_CHANNEL: "1", IRON_OFFICE_GARANTIA_MS: "1500" });
+  s.handshake();
+  await espera(() => rt.st.tracks.length > 0, 6000);
+  await sleep(300);
+  const t2 = Date.now();
+  await sleep(4700);
+  const g = pulls(f, t2).length;
+  check("88 sem toque: só os pulls de garantia (≈3 em 4,7 s com garantia de 1,5 s)", g >= 2 && g <= 4, String(g));
+  s.p.kill();
+  f.srv.close();
+  rt.close();
+}
+
+{
+  console.log("onda 88 · queda da conexão");
+  const rt = await fakeRealtime();
+  const f = await fakeOffice((c) => {
+    if (c.path === "/api/chat/ticket") return { json: { mode: "bell", topic: TOPICO, url: rt.url, anon_key: "anon", garantia_ms: 900000 } };
+    if (c.path === "/api/chat/pull") return { json: { messages: [], dashboard_open: true, poll_ms: 2000 } };
+  });
+  const s = startServer(casa(), f.url, { IRON_OFFICE_CHANNEL: "1", IRON_OFFICE_BELL_FALLBACK_MS: "1000", IRON_OFFICE_BELL_HEARTBEAT_MS: "500" });
+  s.handshake();
+  await espera(() => rt.st.tracks.length > 0, 6000);
+  await sleep(500);
+  const t0 = Date.now();
+  await sleep(2500);
+  check("88 ligada: o painel aberto não faz o laço de 2 s", pulls(f, t0).length === 0, String(pulls(f, t0).length));
+  rt.st.bloqueado = true;
+  rt.derruba();
+  const t1 = Date.now();
+  await sleep(4500);
+  const noLaco = pulls(f, t1 + 1000).length;
+  check("88 conexão fora > 30 s (1 s no teste) → laço (2 s com o painel aberto)", noLaco >= 1, String(noLaco));
+  rt.st.bloqueado = false;
+  const voltou = await espera(() => rt.st.tracks.length > 1, 70000);
+  const t2 = Date.now();
+  await sleep(4500);
+  check("88 religou: volta à campainha e o laço para", voltou && pulls(f, t2 + 500).length === 0, `${voltou} ${pulls(f, t2 + 500).length}`);
+  s.p.kill();
+  f.srv.close();
+  rt.close();
+}
+
+{
+  console.log("onda 88 · bilhete poll e site antigo");
+  for (const caso of ["poll", "404"]) {
+    const f = await fakeOffice((c) => {
+      if (c.path === "/api/chat/ticket") return caso === "poll" ? { json: { mode: "poll", topic: TOPICO, url: "ws://127.0.0.1:1/realtime/v1", anon_key: "a" } } : { status: 404, json: {} };
+      if (c.path === "/api/chat/pull") return { json: { messages: [], dashboard_open: false, poll_ms: 2000 } };
+    });
+    const s = startServer(casa(), f.url, { IRON_OFFICE_CHANNEL: "1" });
+    s.handshake();
+    await sleep(5000);
+    const n = pulls(f).length;
+    call(s, 51, "status", {});
+    await sleep(300);
+    check(`88 bilhete ${caso} → laço com o poll_ms do site (2 s)`, n >= 2 && /Ritmo: laço/.test(txt(s, 51)) && !txt(s, 51).includes(TOPICO), `${n} ${txt(s, 51)}`);
+    s.p.kill();
+    f.srv.close();
+  }
+}
+
+{
+  console.log("onda 88 · ritmo do laço");
+  const { proximaEspera } = await import("../src/ritmo.mjs");
+  check("88 ritmo: painel aberto 2 s → 5 s (60 s vazio) → 10 s (+2 min)", proximaEspera({ dashboardOpen: true, vazioMs: 0 }) === 2000 && proximaEspera({ dashboardOpen: true, vazioMs: 60_000 }) === 5000 && proximaEspera({ dashboardOpen: true, vazioMs: 180_000 }) === 10_000);
+  check("88 ritmo: fechado 15 s → 30 s (30 min vazio)", proximaEspera({ dashboardOpen: false, vazioMs: 0 }) === 15_000 && proximaEspera({ dashboardOpen: false, vazioMs: 30 * 60_000 }) === 30_000);
+  check("88 ritmo: poll_ms do site preso entre 2 s e 120 s", proximaEspera({ pollMs: 100, dashboardOpen: false, vazioMs: 0 }) === 2000 && proximaEspera({ pollMs: 999_999, dashboardOpen: false, vazioMs: 0 }) === 120_000 && proximaEspera({ pollMs: "x", dashboardOpen: true, vazioMs: 0 }) === 2000);
+}
+
+{
+  console.log("onda 88 · reentrega");
+  const rt = await fakeRealtime();
+  let entregue = false;
+  let tocou = false;
+  const f = await fakeOffice((c) => {
+    if (c.path === "/api/chat/ticket") return { json: { mode: "bell", topic: TOPICO, url: rt.url, anon_key: "anon", garantia_ms: 900000 } };
+    if (c.path === "/api/chat/pull") {
+      if (!entregue && tocou) { entregue = true; return { json: { messages: [{ id: "m88", conversation_id: "c1", content: "oi campainha", meta: {}, created_at: "2026-12-07T00:00:00Z" }], dashboard_open: false } }; }
+      return { json: { messages: [], dashboard_open: false } };
+    }
+  });
+  const s = startServer(casa(), f.url, { IRON_OFFICE_CHANNEL: "1", IRON_OFFICE_REPULL_MS: "1500" });
+  s.handshake();
+  await espera(() => rt.st.tracks.length > 0, 6000);
+  await sleep(500);
+  tocou = true;
+  rt.ring(`realtime:${TOPICO}`);
+  await espera(() => notifs(s.out).some((n) => n.msg.params.content.includes("oi campainha")), 3000);
+  const t0 = Date.now();
+  await sleep(2200);
+  check("88 mensagem pelo toque chega e, 65 s depois (1,5 s no teste), sai outro pull pra reentrega", notifs(s.out).some((n) => n.msg.params.content.includes("oi campainha")) && pulls(f, t0).length === 1, JSON.stringify(f.calls.filter((c) => /pull|ticket|ack/.test(c.path)).map((c) => [c.path.slice(10), c.at - t0])));
+  s.p.kill();
+  f.srv.close();
+  rt.close();
 }
 
 for (const d of lixo) {

@@ -1,6 +1,6 @@
 {
   "name": "iron-office-channel",
-  "version": "0.41.1",
+  "version": "0.42.0",
   "private": true,
   "description": "Canal do Claude Code que liga o dashboard do Iron Office (ironoffice.app) à sessão local do aluno.",
   "type": "module",
@@ -15,6 +15,8 @@
   "author": "Iron Office",
   "devDependencies": {
     "@modelcontextprotocol/sdk": "^1.32.1",
-    "esbuild": "^0.28.2"
+    "@supabase/realtime-js": "^2.120.0",
+    "esbuild": "^0.28.2",
+    "ws": "^8.23.1"
   }
 }

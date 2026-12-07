@@ -1,0 +1,132 @@
+// 0.42.0 (onda 88): campainha. O plugin abre UMA conexão com o Realtime do Iron Office e fica ouvindo o tópico secreto
+// do aluno (vem no bilhete, pedido com a chave). Quando entra mensagem pro Iron, o banco toca (`bell`, sem conteúdo) e
+// o plugin faz UM pull pela rota de sempre. Entra na presença do tópico (`track`) com versão e sessão: o site lê dali o
+// "Iron online" sem chamar a Vercel.
+// O tópico NUNCA vai pro log nem pro `status`. Reconecta sozinho com espera crescente (1 s → 60 s) e renova o bilhete a
+// cada 6 h e quando a entrada no canal falha. Bilhete com `mode: "poll"` desliga a campainha (o servidor volta ao laço).
+import { RealtimeClient } from "@supabase/realtime-js";
+import WebSocket from "ws";
+
+export const BELL_EVENT = "bell";
+export const PRESENCE_KEY = "iron";
+const JUNTA_MS = 300; // toques juntos viram 1 pull
+const TICKET_MS = 6 * 60 * 60_000;
+const BACKOFF_MAX_MS = 60_000;
+
+const num = (env, nome, padrao, min, max) => {
+  const n = Number(env?.[nome]);
+  return Number.isFinite(n) && n >= min && n <= max ? n : padrao;
+};
+
+/**
+ * @param {{ ticket: () => Promise<any>, onRing: () => void, onState: (s: "up"|"down"|"off", info?: any) => void,
+ *           log: (m: string) => void, version: string, session: string, env?: Record<string,string|undefined> }} o
+ */
+export function createBell({ ticket, onRing, onState, log, version, session, env = process.env }) {
+  const ticketMs = num(env, "IRON_OFFICE_BELL_TICKET_MS", TICKET_MS, 1_000, TICKET_MS);
+  const heartbeatMs = num(env, "IRON_OFFICE_BELL_HEARTBEAT_MS", 25_000, 200, 60_000);
+  let client = null;
+  let channel = null;
+  let stopped = false;
+  let backoff = 0;
+  let retry = null;
+  let renew = null;
+  let junta = null;
+  let up = false;
+  let gen = 0;
+  let current = null; // último bilhete válido
+
+  function setUp(v, info) {
+    if (v === up) return;
+    up = v;
+    onState(v ? "up" : "down", info);
+  }
+
+  function teardown() {
+    gen++;
+    const c = client, ch = channel;
+    client = null; channel = null;
+    if (ch) { try { ch.untrack?.(); } catch {} }
+    if (c) { try { c.removeAllChannels?.(); } catch {} try { c.disconnect?.(); } catch {} }
+  }
+
+  function agenda(motivo, novoBilhete) {
+    if (stopped) return;
+    teardown();
+    setUp(false, motivo);
+    clearTimeout(retry);
+    backoff = Math.min(backoff ? backoff * 2 : 1_000, BACKOFF_MAX_MS);
+    log(`campainha fora (${motivo}); tenta de novo em ${Math.round(backoff / 1000)} s`);
+    retry = setTimeout(() => connect(novoBilhete), backoff);
+    retry.unref?.();
+  }
+
+  function ring() {
+    if (junta) return;
+    junta = setTimeout(() => { junta = null; if (!stopped) onRing(); }, JUNTA_MS);
+    junta.unref?.();
+  }
+
+  async function pedeBilhete() {
+    let t;
+    try { t = await ticket(); } catch (e) { t = null; log(`bilhete da campainha falhou: ${String(e?.message ?? e).slice(0, 80)}`); }
+    if (!t || typeof t !== "object") return null;
+    const ok = t.mode === "bell" && typeof t.topic === "string" && /^[0-9a-f]{64}$/.test(t.topic)
+      && typeof t.url === "string" && /^wss?:\/\//.test(t.url) && typeof t.anon_key === "string" && t.anon_key.length > 0;
+    return ok ? t : { mode: "poll" };
+  }
+
+  async function connect(novoBilhete = false) {
+    if (stopped) return;
+    if (novoBilhete || !current) {
+      const t = await pedeBilhete();
+      if (stopped) return;
+      if (!t) return agenda("sem bilhete", true);
+      if (t.mode !== "bell") { log("campainha desligada no site: volta ao laço"); stop(); onState("off"); return; }
+      current = t;
+    }
+    const my = ++gen;
+    const t = current;
+    client = new RealtimeClient(t.url, {
+      params: { apikey: t.anon_key },
+      transport: WebSocket,
+      heartbeatIntervalMs: heartbeatMs,
+      // quem reconecta é este módulo (com bilhete novo quando precisa); o cliente não insiste sozinho
+      reconnectAfterMs: () => 24 * 60 * 60_000,
+      heartbeatCallback: (status) => { if (my === gen && (status === "timeout" || status === "disconnected")) agenda(`batimento: ${status}`, false); },
+      logger: () => {},
+    });
+    const ch = client.channel(t.topic, { config: { broadcast: { self: false }, presence: { key: PRESENCE_KEY }, private: false } });
+    channel = ch;
+    ch.on("broadcast", { event: BELL_EVENT }, () => { if (my === gen) ring(); });
+    ch.subscribe(async (status) => {
+      if (my !== gen || stopped) return;
+      if (status === "SUBSCRIBED") {
+        backoff = 0;
+        try { await ch.track({ v: version, session }); } catch {}
+        setUp(true);
+      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+        agenda(status === "TIMED_OUT" ? "entrada demorou" : "entrada recusada", true);
+      } else if (status === "CLOSED") {
+        agenda("canal fechou", false);
+      }
+    });
+  }
+
+  function start() {
+    stopped = false;
+    connect(true);
+    clearInterval(renew);
+    renew = setInterval(() => { if (!stopped) { teardown(); setUp(false, "bilhete renovado"); connect(true); } }, ticketMs);
+    renew.unref?.();
+  }
+
+  function stop() {
+    stopped = true;
+    clearTimeout(retry); clearTimeout(junta); clearInterval(renew);
+    teardown();
+    up = false;
+  }
+
+  return { start, stop, isUp: () => up };
+}
