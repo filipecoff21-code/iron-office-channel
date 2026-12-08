@@ -1,4 +1,4 @@
-# Licenças de terceiros dentro de dist/server.mjs (0.42.0)
+# Licenças de terceiros dentro de dist/server.mjs (0.43.0)
 
 Entraram no bundle com a campainha (onda 88). Os outros pacotes do bundle (SDK do MCP, zod, ajv) vinham de antes e seguem as licenças deles.
 

@@ -323,7 +323,8 @@ export function horario(txt) {
   const t = txt.slice(0, 2000);
   let m = t.match(/\b(1[0-2]|0?[1-9])(?::([0-5]\d))?\s*([ap])\.?m\.?(?![a-z])/i);
   if (m) return hhmm((Number(m[1]) % 12) + (m[3].toLowerCase() === "p" ? 12 : 0), m[2] ? Number(m[2]) : 0);
-  m = t.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+  // gate r1: "in 2:30 hours" é duração, não horário (HH:MM seguido de h/hours/horas/min não casa)
+  m = t.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b(?!\s*(?:h\b|hrs?\b|hours?\b|horas?\b|min))/i);
   if (m) return hhmm(Number(m[1]), Number(m[2]));
   m = t.match(/(?:^|[^\p{L}])(?:às|as|at)\s+([01]?\d|2[0-3])h([0-5]\d)?(?![\p{L}\d])/iu);
   if (m) return hhmm(Number(m[1]), m[2] ? Number(m[2]) : 0);
@@ -336,7 +337,8 @@ export function sinal(hook) {
   if (event === "StopFailure") {
     const error = typeof hook.error === "string" && ERROS.has(hook.error) ? hook.error : "unknown";
     const det = typeof hook.error_details === "string" ? hook.error_details.slice(0, 2000) : "";
-    const code = det.match(/\b([45]\d\d)\b/)?.[1];
+    // gate r1: "500 tokens" não é código HTTP
+    const code = det.match(/\b([45]\d\d)\b(?!\s*(?:tokens?|ms\b|s\b|seg|sec|min|bytes?|kb|mb))/i)?.[1];
     const resets_at = error === "rate_limit" ? horario(hook.last_assistant_message) ?? horario(det) : undefined;
     const tool_input = { error };
     if (code) tool_input.code = code;

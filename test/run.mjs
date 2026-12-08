@@ -4030,7 +4030,8 @@ const espera = async (cond, ms = 5000) => { const t0 = Date.now(); while (Date.n
     check("93 outra notificação (idle_prompt) não sai nem com o feed ligado", e.length === 3, JSON.stringify(e.map((x) => x.tool_name)));
     f.srv.close();
   }
-  check("93 horário: 3pm, 11:30am, 15:45, às 15h30 casam; duração e código não", horario("resets 3pm") === "15:00" && horario("resets 11:30am") === "11:30" && horario("renova 15:45") === "15:45" && horario("às 15h30") === "15:30" && horario("tente em 2h") === undefined && horario("5 hours") === undefined && horario("529 overloaded") === undefined && horario(null) === undefined);
+  check("93 horário: 3pm, 11:30am, 15:45, às 15h30 casam; duração e código não", horario("resets 3pm") === "15:00" && horario("resets 11:30am") === "11:30" && horario("renova 15:45") === "15:45" && horario("às 15h30") === "15:30" && horario("tente em 2h") === undefined && horario("5 hours") === undefined && horario("529 overloaded") === undefined && horario(null) === undefined && horario("try again in 2:30 hours") === undefined && horario("volta em 1:30h") === undefined);
+  check("93 gate r1: '500 tokens' não vira código HTTP; '429 Too Many' vira", sinal({ hook_event_name: "StopFailure", error: "max_output_tokens", error_details: "limit 500 tokens" }).tool_input.code === undefined && sinal({ hook_event_name: "StopFailure", error: "rate_limit", error_details: "HTTP 429 Too Many Requests" }).tool_input.code === "429");
   check("93 sinal() ignora gancho comum", sinal({ hook_event_name: "Stop" }) === null && sinal({ hook_event_name: "Notification", notification_type: "permission_prompt" }) === null && sinal(null) === null);
   const hjj = JSON.parse(readFileSync(join(ROOT, "hooks", "hooks.json"), "utf8"));
   const fj = JSON.parse(readFileSync(join(ROOT, "hooks", "falha.json"), "utf8"));
