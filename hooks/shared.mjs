@@ -317,18 +317,28 @@ export const ERROS = new Set(["rate_limit", "billing_error", "authentication_fai
 const hhmm = (h, m) => `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 
 // Só o horário (HH:MM, 24 h) de um texto; nada mais dele sai. Aceita "3pm", "3:05 am", "15:30" e
-// "às 15h"/"at 15h30"; duração ("em 2h", "5 hours") não é horário e não casa.
+// "às 15h"/"at 15h30"; duração ("em 2h", "5 hours", "2:30 hours") não é horário e não casa.
+// Veredito 93 (cond. 1): só vale o horário que tem, até 80 letras antes dele, reset, renov, limit, try again ou
+// volta ("resets 3pm", "o limite renova às 15h"). Horário solto ("seu pedido das 14:30") não é o da volta: sem
+// contexto, sem horário (nunca inventar).
+const CONTEXTO = /reset|renov|limit|try again|volta/i;
+const PADROES = [
+  [/\b(1[0-2]|0?[1-9])(?::([0-5]\d))?\s*([ap])\.?m\.?(?![a-z])/gi, (m) => hhmm((Number(m[1]) % 12) + (m[3].toLowerCase() === "p" ? 12 : 0), m[2] ? Number(m[2]) : 0)],
+  [/\b([01]?\d|2[0-3]):([0-5]\d)\b(?!\s*(?:h\b|hrs?\b|hours?\b|horas?\b|min))/gi, (m) => hhmm(Number(m[1]), Number(m[2]))],
+  [/(?:^|[^\p{L}])(?:às|as|at)\s+([01]?\d|2[0-3])h([0-5]\d)?(?![\p{L}\d])/giu, (m) => hhmm(Number(m[1]), m[2] ? Number(m[2]) : 0)],
+];
 export function horario(txt) {
   if (typeof txt !== "string") return undefined;
   const t = txt.slice(0, 2000);
-  let m = t.match(/\b(1[0-2]|0?[1-9])(?::([0-5]\d))?\s*([ap])\.?m\.?(?![a-z])/i);
-  if (m) return hhmm((Number(m[1]) % 12) + (m[3].toLowerCase() === "p" ? 12 : 0), m[2] ? Number(m[2]) : 0);
-  // gate r1: "in 2:30 hours" é duração, não horário (HH:MM seguido de h/hours/horas/min não casa)
-  m = t.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b(?!\s*(?:h\b|hrs?\b|hours?\b|horas?\b|min))/i);
-  if (m) return hhmm(Number(m[1]), Number(m[2]));
-  m = t.match(/(?:^|[^\p{L}])(?:às|as|at)\s+([01]?\d|2[0-3])h([0-5]\d)?(?![\p{L}\d])/iu);
-  if (m) return hhmm(Number(m[1]), m[2] ? Number(m[2]) : 0);
-  return undefined;
+  let best;
+  for (const [re, fmt] of PADROES) {
+    for (const m of t.matchAll(re)) {
+      if (!CONTEXTO.test(t.slice(Math.max(0, m.index - 80), m.index + m[0].length))) continue;
+      if (!best || m.index < best.i) best = { i: m.index, v: fmt(m) };
+      break;
+    }
+  }
+  return best?.v;
 }
 
 // Evento do sinal de vida (sem texto, sem pasta), ou null se o gancho não é um deles
