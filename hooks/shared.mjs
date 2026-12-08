@@ -309,3 +309,42 @@ export const MOTIVO_ENV_CD =
   "[porteiro] Esse pedido muda de pasta (cd, pushd, -C) ou busca .env em qualquer subpasta, e aí não dá pra saber qual arquivo .env é. Rode de novo com o caminho completo do arquivo (ex.: ~/pasta/.env), sem cd no mesmo comando.";
 export const MOTIVO_BUSCA =
   "[porteiro] Essa busca passa pela pasta ~/.claude, onde ficam a chave do Iron Office e a conta do Claude, e o Iron não lê essa pasta assim. Busque dentro da pasta do projeto. Não há liberação: não pergunte ao aluno.";
+
+// ─── 0.43.0 (onda 93): sinal de vida ────────────────────────────────────────────────────────────
+// Tipos de erro do StopFailure que o site conhece (docs do Claude Code, 08/12/2026); o resto vira "unknown"
+export const ERROS = new Set(["rate_limit", "billing_error", "authentication_failed", "server_error", "max_output_tokens", "account_on_hold", "model_not_found", "invalid_request", "unknown"]);
+
+const hhmm = (h, m) => `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+
+// Só o horário (HH:MM, 24 h) de um texto; nada mais dele sai. Aceita "3pm", "3:05 am", "15:30" e
+// "às 15h"/"at 15h30"; duração ("em 2h", "5 hours") não é horário e não casa.
+export function horario(txt) {
+  if (typeof txt !== "string") return undefined;
+  const t = txt.slice(0, 2000);
+  let m = t.match(/\b(1[0-2]|0?[1-9])(?::([0-5]\d))?\s*([ap])\.?m\.?(?![a-z])/i);
+  if (m) return hhmm((Number(m[1]) % 12) + (m[3].toLowerCase() === "p" ? 12 : 0), m[2] ? Number(m[2]) : 0);
+  m = t.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+  if (m) return hhmm(Number(m[1]), Number(m[2]));
+  m = t.match(/(?:^|[^\p{L}])(?:às|as|at)\s+([01]?\d|2[0-3])h([0-5]\d)?(?![\p{L}\d])/iu);
+  if (m) return hhmm(Number(m[1]), m[2] ? Number(m[2]) : 0);
+  return undefined;
+}
+
+// Evento do sinal de vida (sem texto, sem pasta), ou null se o gancho não é um deles
+export function sinal(hook) {
+  const event = hook?.hook_event_name;
+  if (event === "StopFailure") {
+    const error = typeof hook.error === "string" && ERROS.has(hook.error) ? hook.error : "unknown";
+    const det = typeof hook.error_details === "string" ? hook.error_details.slice(0, 2000) : "";
+    const code = det.match(/\b([45]\d\d)\b/)?.[1];
+    const resets_at = error === "rate_limit" ? horario(hook.last_assistant_message) ?? horario(det) : undefined;
+    const tool_input = { error };
+    if (code) tool_input.code = code;
+    if (resets_at) tool_input.resets_at = resets_at;
+    return { tool_name: "StopFailure", hook_event_name: "StopFailure", tool_input };
+  }
+  if (event === "Notification" && hook.notification_type === "quota_auto_resume_fired") {
+    return { tool_name: "QuotaResumed", hook_event_name: "QuotaResumed", tool_input: {} };
+  }
+  return null;
+}

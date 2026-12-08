@@ -2935,7 +2935,7 @@ async function runHook(home, url, input, channel = "1", hookPath = HOOK) {
   const g = js(s, 18);
   check("59 image_generate com 2+ imagens: 'proximo' manda a ask com images, nunca os links", /`ask` com `images`/.test(g.proximo ?? "") && g.images?.length === 2 && !/sign\.supabase/.test(txt(s, 18)), txt(s, 18));
   const init = s.out.find((o) => o.msg.id === 1)?.msg.result;
-  check("59 bloco de instruções no tamanho atual (BLOCO_ATUAL) e sem image_get nele", (init?.instructions ?? "").length === BLOCO_ATUAL && !(init?.instructions ?? "").includes("image_get") && init?.serverInfo?.version === VERSAO_ATUAL && VERSAO_ATUAL === "0.42.0", `${(init?.instructions ?? "").length} ${init?.serverInfo?.version}`);
+  check("59 bloco de instruções no tamanho atual (BLOCO_ATUAL) e sem image_get nele", (init?.instructions ?? "").length === BLOCO_ATUAL && !(init?.instructions ?? "").includes("image_get") && init?.serverInfo?.version === VERSAO_ATUAL && VERSAO_ATUAL === "0.43.0", `${(init?.instructions ?? "").length} ${init?.serverInfo?.version}`);
   s.p.kill();
   f.srv.close();
 }
@@ -3980,6 +3980,62 @@ const espera = async (cond, ms = 5000) => { const t0 = Date.now(); while (Date.n
   s.p.kill();
   f.srv.close();
   rt.close();
+}
+
+// ─── onda 93 (0.43.0): sinal de vida (StopFailure e volta do limite) ────────────────────────────────
+{
+  console.log("onda 93: sinal de vida");
+  const { horario, sinal } = await import("../hooks/shared.mjs");
+  const semFeed = () => {
+    const h = casa();
+    mkdirSync(join(h, ".iron"), { recursive: true });
+    writeFileSync(join(h, ".iron", "config.yaml"), "office_feed: off\n");
+    return h;
+  };
+  const eventos = (f) => f.calls.filter((c) => c.path === "/api/events").map((c) => c.body);
+  // entrada real gravada no G0 (Claude Code 2.1.339, 08/12/2026), com o tipo trocado pra rate_limit
+  const real = { session_id: "55883245-cca5-43dd-9b0c-753c84083588", transcript_path: "/Users/aluno/.claude/projects/x/y.jsonl", cwd: "/Users/aluno/loja-secreta", prompt_id: "9e69fec9", effort: { level: "high" }, hook_event_name: "StopFailure", error: "rate_limit", error_details: "429 rate_limit_error: conta aluno@exemplo.com sk-ant-api03-SEGREDO", last_assistant_message: "You've hit your limit · resets 3pm (America/Sao_Paulo) · pedido: análise da Loja Secreta" };
+  {
+    const f = await fakeOffice(() => ({ json: {} }));
+    await runHook(semFeed(), f.url, real);
+    const b = eventos(f)[0];
+    check("93 rate_limit com o feed DESLIGADO sai: StopFailure, is_error, tipo, código e horário", eventos(f).length === 1 && b.tool_name === "StopFailure" && b.hook_event_name === "StopFailure" && b.is_error === true && b.tool_input.error === "rate_limit" && b.tool_input.code === "429" && b.tool_input.resets_at === "15:00" && b.session_id === real.session_id && typeof b.hook_version === "string", JSON.stringify(b));
+    const txt = JSON.stringify(f.calls);
+    check("93 nada do texto do erro, da última mensagem nem da pasta sai (só tipo, código, horário)", !/SEGREDO|aluno@|Loja Secreta|loja-secreta|transcript|rate_limit_error|Sao_Paulo|prompt_id/.test(txt) && b.cwd === null && b.tool_response === null && Object.keys(b.tool_input).sort().join() === "code,error,resets_at", txt);
+    f.srv.close();
+  }
+  {
+    const f = await fakeOffice(() => ({ json: {} }));
+    const h = semFeed();
+    await runHook(h, f.url, { session_id: "s", cwd: "/tmp", hook_event_name: "PostToolUse", tool_name: "Bash", tool_input: { command: "ls" } });
+    await runHook(h, f.url, { session_id: "s", cwd: "/tmp", hook_event_name: "Stop" });
+    check("93 PostToolUse e Stop com o feed desligado continuam sem sair", eventos(f).length === 0, JSON.stringify(eventos(f)));
+    await runHook(h, f.url, real, "0");
+    check("93 StopFailure fora da sessão do canal não sai", eventos(f).length === 0);
+    await runHook(casa(null), f.url, real);
+    check("93 StopFailure sem chave não sai", eventos(f).length === 0);
+    f.srv.close();
+  }
+  {
+    const f = await fakeOffice(() => ({ json: {} }));
+    const h = casa();
+    await runHook(h, f.url, { ...real, error: "erro_que_ainda_nao_existe", error_details: undefined, last_assistant_message: "às 15h" });
+    await runHook(h, f.url, { session_id: "s", hook_event_name: "StopFailure", error: "server_error", error_details: "529 overloaded", last_assistant_message: "volta às 15h" });
+    await runHook(semFeed(), f.url, { session_id: "s", hook_event_name: "Notification", notification_type: "quota_auto_resume_fired", message: "Resuming: limite renovou, pedido X" });
+    await runHook(h, f.url, { session_id: "s", hook_event_name: "Notification", notification_type: "idle_prompt", message: "Claude is waiting" });
+    const e = eventos(f);
+    check("93 tipo desconhecido vira unknown (sem horário fora do rate_limit)", e[0]?.tool_input?.error === "unknown" && !("resets_at" in e[0].tool_input), JSON.stringify(e[0]));
+    check("93 server_error leva o código e não leva horário", e[1]?.tool_input?.error === "server_error" && e[1].tool_input.code === "529" && !("resets_at" in e[1].tool_input), JSON.stringify(e[1]));
+    check("93 volta do limite (feed desligado) sai como QuotaResumed, vazio e sem o texto", e[2]?.tool_name === "QuotaResumed" && e[2].hook_event_name === "QuotaResumed" && e[2].is_error === false && JSON.stringify(e[2].tool_input) === "{}" && !JSON.stringify(e[2]).includes("pedido X"), JSON.stringify(e[2]));
+    check("93 outra notificação (idle_prompt) não sai nem com o feed ligado", e.length === 3, JSON.stringify(e.map((x) => x.tool_name)));
+    f.srv.close();
+  }
+  check("93 horário: 3pm, 11:30am, 15:45, às 15h30 casam; duração e código não", horario("resets 3pm") === "15:00" && horario("resets 11:30am") === "11:30" && horario("renova 15:45") === "15:45" && horario("às 15h30") === "15:30" && horario("tente em 2h") === undefined && horario("5 hours") === undefined && horario("529 overloaded") === undefined && horario(null) === undefined);
+  check("93 sinal() ignora gancho comum", sinal({ hook_event_name: "Stop" }) === null && sinal({ hook_event_name: "Notification", notification_type: "permission_prompt" }) === null && sinal(null) === null);
+  const hjj = JSON.parse(readFileSync(join(ROOT, "hooks", "hooks.json"), "utf8"));
+  const fj = JSON.parse(readFileSync(join(ROOT, "hooks", "falha.json"), "utf8"));
+  const pj = JSON.parse(readFileSync(join(ROOT, ".claude-plugin", "plugin.json"), "utf8"));
+  check("93 StopFailure e Notification só no falha.json (Claude Code antigo recusa o arquivo inteiro: o porteiro do hooks.json não pode cair junto)", !("StopFailure" in hjj.hooks) && !("Notification" in hjj.hooks) && /post-event\.mjs/.test(fj.hooks.StopFailure[0].hooks[0].command) && fj.hooks.StopFailure[0].hooks[0].timeout === 5 && !fj.hooks.StopFailure[0].matcher && fj.hooks.Notification[0].matcher === "quota_auto_resume_fired" && Object.keys(fj.hooks).sort().join() === "Notification,StopFailure" && pj.hooks === "./hooks/falha.json");
 }
 
 for (const d of lixo) {

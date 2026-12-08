@@ -10,11 +10,17 @@
 // agente, pasta de trabalho. A RESPOSTA das ferramentas nunca sai (nenhuma tela usa). Padrões
 // conhecidos de chave, token e senha nesses campos são apagados antes do envio. Read/Grep/Glob
 // não saem (ruído). Com `office_feed: off` no ~/.iron/config.yaml (0.5.0), nada sai.
+//
+// 0.43.0 (onda 93): exceção ao feed desligado, o SINAL DE VIDA. Quando a vez do Claude morre por erro
+// (gancho StopFailure, em hooks/falha.json) ou a sessão volta sozinha do limite de uso (Notification
+// quota_auto_resume_fired), sai um evento mesmo com o feed desligado. Ele leva SÓ o tipo do erro (lista
+// fechada), o código HTTP (3 dígitos) e, no limite de uso, o horário da volta se o texto do erro trouxer
+// um. O texto do erro, a última mensagem do Claude e a pasta nunca saem.
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { redact, feedOn } from "./shared.mjs";
+import { redact, feedOn, sinal } from "./shared.mjs";
 
 const BASE = (process.env.IRON_OFFICE_URL || "https://ironoffice.app").replace(/\/+$/, "");
 const NOISE = new Set(["Read", "Grep", "Glob"]);
@@ -100,7 +106,6 @@ function strip(obj) {
 
 async function main() {
   if (process.env.IRON_OFFICE_CHANNEL !== "1") return;
-  if (!feedOn()) return; // 0.5.0: feed desligado (npx iron-edge office --sem-feed) não manda nada
   const key = readKey();
   if (!key) return;
   let hook;
@@ -110,6 +115,20 @@ async function main() {
     return;
   }
   if (!hook || typeof hook !== "object") return;
+  // 0.43.0: o sinal de vida sai mesmo com o feed desligado, sem pasta e sem texto
+  const vida = sinal(hook);
+  if (vida) {
+    return post(key, {
+      ...vida,
+      tool_response: null,
+      is_error: vida.hook_event_name === "StopFailure",
+      cwd: null,
+      session_id: typeof hook.session_id === "string" ? hook.session_id : null,
+      hook_version: hookVersion(),
+    });
+  }
+  if (hook.hook_event_name === "Notification" || hook.hook_event_name === "StopFailure") return;
+  if (!feedOn()) return; // 0.5.0: feed desligado (npx iron-edge office --sem-feed) não manda nada
   if (hook.tool_name && NOISE.has(hook.tool_name)) return;
 
   const event = hook.hook_event_name ?? null;
@@ -136,7 +155,10 @@ async function main() {
     hook_event_name: event,
     hook_version: hookVersion(),
   };
+  return post(key, body);
+}
 
+async function post(key, body) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 1500);
   try {

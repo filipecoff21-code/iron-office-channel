@@ -1,0 +1,11 @@
+{
+  "description": "Iron Office, sinal de vida (0.43.0): avisa o site quando a vez do Claude morre por erro (limite de uso, conta, fora do ar) e quando volta sozinha do limite. Arquivo separado do hooks.json de propósito: Claude Code antigo, que não conhece o StopFailure, recusa o arquivo INTEIRO que o cita (medido no 2.0.77 e no 2.1.0 em 08/12/2026); aqui ele recusa só este, e o porteiro e o feed do hooks.json seguem valendo.",
+  "hooks": {
+    "StopFailure": [
+      { "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/post-event.mjs\"", "timeout": 5 } ] }
+    ],
+    "Notification": [
+      { "matcher": "quota_auto_resume_fired", "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/post-event.mjs\"", "timeout": 5 } ] }
+    ]
+  }
+}
