@@ -1848,7 +1848,7 @@ async function runHook(home, url, input, channel = "1", hookPath = HOOK) {
   s.send({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} });
   await sleep(400);
   const ask = (s.out.find((o) => o.msg.id === 2)?.msg.result?.tools ?? []).find((t) => t.name === "ask");
-  check("43 ask: inputSchema.link.enum começa por 'dropkiller' (57: + 'shopify'; 65: + 'droplatam') e a descrição cita link: \"dropkiller\"", JSON.stringify(ask?.inputSchema?.properties?.link?.enum) === '["dropkiller","shopify","droplatam","releasit"]' && (ask?.description ?? "").includes('link: "dropkiller"'));
+  check("43 ask: inputSchema.link.enum começa por 'dropkiller' (57: + 'shopify'; 65: + 'droplatam') e a descrição cita link: \"dropkiller\"", JSON.stringify(ask?.inputSchema?.properties?.link?.enum) === '["dropkiller","shopify","droplatam","releasit","chip"]' && (ask?.description ?? "").includes('link: "dropkiller"'));
   const antes = f.calls.filter((c) => c.path === "/api/chat/messages").length;
   call(s, 10, "ask", { chat_id: "c1", question: "Quer ligar?", options: ["Já assinei: liga o DropKiller", "Depois"], skip: true, link: "dropkiller" });
   await sleep(500);
@@ -1857,7 +1857,7 @@ async function runHook(home, url, input, channel = "1", hookPath = HOOK) {
   check("43 ask com link 'dropkiller' → o site recebe meta.question.link = 'dropkiller' (com as opções)", enviadas.length === antes + 1 && q?.link === "dropkiller" && q?.options?.length === 2 && res(s, 10)?.isError !== true, JSON.stringify(q));
   call(s, 11, "ask", { chat_id: "c1", question: "Quer ligar?", options: ["Sim"], link: "loja" });
   await sleep(400);
-  check("43 ask com link desconhecido ('loja') → isError, nada enviado (72: a mensagem cita as 4 chaves)", res(s, 11)?.isError === true && txt(s, 11).includes("'dropkiller', 'shopify', 'droplatam' e 'releasit'") && f.calls.filter((c) => c.path === "/api/chat/messages").length === antes + 1, txt(s, 11));
+  check("43 ask com link desconhecido ('loja') → isError, nada enviado (98: a mensagem cita as 5 chaves)", res(s, 11)?.isError === true && txt(s, 11).includes("'dropkiller', 'shopify', 'droplatam', 'releasit' e 'chip'") && f.calls.filter((c) => c.path === "/api/chat/messages").length === antes + 1, txt(s, 11));
   call(s, 14, "ask", { chat_id: "c1", question: "Quer ligar?", options: ["Sim"], link: ["dropkiller"] });
   await sleep(400);
   check("43 ask com link em lista (['dropkiller']) → recusado como o site recusa, nada enviado", res(s, 14)?.isError === true && f.calls.filter((c) => c.path === "/api/chat/messages").length === antes + 1, txt(s, 14));
@@ -1869,6 +1869,16 @@ async function runHook(home, url, input, channel = "1", hookPath = HOOK) {
   await sleep(500);
   const q72 = f.calls.filter((c) => c.path === "/api/chat/messages").at(-1)?.body?.meta?.question;
   check("72 ask com link 'releasit' → o site recebe meta.question.link = 'releasit' (3 opções) e nenhuma URL do Releasit sai do plugin", res(s, 15)?.isError !== true && q72?.link === "releasit" && q72?.options?.length === 3 && !/releas\.it/i.test(JSON.stringify(f.calls)) && !/releas\.it/i.test(readFileSync(join(ROOT, "src", "server.mjs"), "utf8")) && !/releas\.it/i.test(readFileSync(join(ROOT, "dist", "server.mjs"), "utf8")), JSON.stringify(q72));
+  // onda 98 (0.44.0): "chip" passa e chega no site só como chave (nunca a URL do ChipSMS nem do bot do Telegram)
+  call(s, 16, "ask", { chat_id: "c1", question: "A loja precisa de um número do país. Como você quer fazer?", options: ["Vou comprar agora", "Já tenho um número do país", "Depois"], skip: true, link: "chip" });
+  await sleep(500);
+  const q98 = f.calls.filter((c) => c.path === "/api/chat/messages").at(-1)?.body?.meta?.question;
+  const semUrlChip = (t) => !/chipsms|smsfull|t\.me\//i.test(t);
+  check("98 ask com link 'chip' → o site recebe meta.question.link = 'chip' (3 opções) e nenhuma URL de compra sai do plugin", res(s, 16)?.isError !== true && q98?.link === "chip" && q98?.options?.length === 3 && semUrlChip(JSON.stringify(f.calls)) && semUrlChip(readFileSync(join(ROOT, "src", "server.mjs"), "utf8")) && semUrlChip(readFileSync(join(ROOT, "dist", "server.mjs"), "utf8")), JSON.stringify(q98));
+  const antes98 = f.calls.filter((c) => c.path === "/api/chat/messages").length;
+  call(s, 17, "ask", { chat_id: "c1", question: "Compra o chip?", options: ["Sim", "Não"], link: "chipsms" });
+  await sleep(400);
+  check("98 ask com chave inventada ('chipsms') continua recusada, nada enviado", res(s, 17)?.isError === true && f.calls.filter((c) => c.path === "/api/chat/messages").length === antes98, txt(s, 17));
   call(s, 13, "ask", { chat_id: "c1", question: "Sem link?", options: ["A", "B"] });
   await sleep(400);
   const q2 = f.calls.filter((c) => c.path === "/api/chat/messages").pop()?.body?.meta?.question;
@@ -2935,7 +2945,7 @@ async function runHook(home, url, input, channel = "1", hookPath = HOOK) {
   const g = js(s, 18);
   check("59 image_generate com 2+ imagens: 'proximo' manda a ask com images, nunca os links", /`ask` com `images`/.test(g.proximo ?? "") && g.images?.length === 2 && !/sign\.supabase/.test(txt(s, 18)), txt(s, 18));
   const init = s.out.find((o) => o.msg.id === 1)?.msg.result;
-  check("59 bloco de instruções no tamanho atual (BLOCO_ATUAL) e sem image_get nele", (init?.instructions ?? "").length === BLOCO_ATUAL && !(init?.instructions ?? "").includes("image_get") && init?.serverInfo?.version === VERSAO_ATUAL && VERSAO_ATUAL === "0.43.0", `${(init?.instructions ?? "").length} ${init?.serverInfo?.version}`);
+  check("59 bloco de instruções no tamanho atual (BLOCO_ATUAL) e sem image_get nele", (init?.instructions ?? "").length === BLOCO_ATUAL && !(init?.instructions ?? "").includes("image_get") && init?.serverInfo?.version === VERSAO_ATUAL && VERSAO_ATUAL === "0.44.0", `${(init?.instructions ?? "").length} ${init?.serverInfo?.version}`);
   s.p.kill();
   f.srv.close();
 }
