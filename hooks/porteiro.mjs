@@ -30,15 +30,23 @@
 // num passo e rodado em outro, `find`/`grep -r` numa pasta que contém o .env sem citar o nome, código Python/Node que abre
 // o arquivo por dentro. A chave tem a 2ª camada: o instalador grava permissions.deny de leitura no ~/.claude/settings.json
 // (medido 26/11: vale também no modo sem permissão, pro Read e pro cat), que segura mesmo se este gancho quebrar.
+// ONDA S3.1 (0.45.0): fecha três frestas do "NÃO SEGURA" acima. (A) Comando que lê a ~/.claude inteira, usa curinga no
+// primeiro nível dela ou num nome com ponto da home, ou varre a home lendo conteúdo: barra sem pergunta. (B) Grep sem
+// filtro e busca recursiva do terminal numa pasta que tem arquivo de senhas: volta pro Iron refazer com a exclusão, sem
+// cartão pro aluno; pasta grande demais pra conferir passa e fica no registro. (C) `echo .env >> .gitignore` não pergunta.
+// Gate S3.1 r1: a busca recursiva que roda na home ou numa pasta acima dela (com ou sem caminho citado) entra no (A); o
+// `cd` acompanha (`cd ~ && cat .claude/*`); a exclusão do (B) vale só no trecho dela; `echo`/`printf` só escrevem o nome.
+// CONTINUA FORA: caminho montado em variável ou por concatenação dentro de script, curinga no nome do .env (`cat .e*`),
+// `find … | xargs grep`, atalho (symlink) com outro nome apontando pro .env, e pasta grande demais pra conferir.
 // Nada sai da máquina: o registro fica em ~/.iron/porteiro/registro.jsonl.
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   porteiroHash, porteiroItemCurto, porteiroMode, porteiroPergunta, PORTEIRO_ROTULOS, PORTEIRO_SEM_NOME, redactKeys,
   segNorm, ehArquivoDeSenhas, trancado, MOTIVO_TRANCADO, motivoEnv, envHash, envMeio, envLiberado,
-  motivoEnvRecusado, MOTIVO_ENV_CD, MOTIVO_BUSCA,
+  motivoEnvRecusado, MOTIVO_ENV_CD, MOTIVO_BUSCA, MOTIVO_PASTA_CLAUDE, MOTIVO_BUSCA_ENV, temArquivoDeSenhas,
 } from "./shared.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -534,15 +542,282 @@ function tocaPorteiro(tool, input, home, cwd) {
 // leituras do comando que preservam maiúsculas (o hash do .env é do caminho de verdade): sem `\⏎`, sem aspas e crases,
 // $HOME/${HOME}/%USERPROFILE%/$env:USERPROFILE viram a home, $( ${ ( ) { } viram espaço; barra invertida tirada ∪ virando "/"
 function leiturasCaminho(cmd, home) {
-  const h = String(home);
+  const h = String(home).replace(/\\/g, "/").replace(/\/+$/, "");
+  const homeLiteral = h.length > 1 ? new RegExp(`(^|[\\s=<>|;&,:@])${h.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=/|\\s|$)`, "gi") : /$^/;
   const bases = [String(cmd).replace(/\\\r?\n/g, " "), String(cmd).replace(/\\\r?\n/g, "")];
   return [...new Set(bases.flatMap((b) => [b.replace(/\\/g, "/"), b.replace(/\\/g, "")]).map((t) =>
-    t.replace(/["'`]/g, "").replace(/\$\{HOME\}|\$HOME\b|%USERPROFILE%|\$env:USERPROFILE\b/gi, h).replace(/\$\(|\$\{|<\(|>\(|[$(){}]/g, " ")))];
+    // gate S3.1 r2: a home entra como `~` (o segNorm abre), nunca por extenso: com espaço no nome ("C:/Users/Maria Silva")
+    // o caminho se partia em duas palavras. A home escrita por extenso no comando também vira `~`.
+    t.replace(/["'`]/g, "").replace(/\$\{HOME\}|\$HOME\b|%USERPROFILE%|\$env:USERPROFILE\b/gi, "~").replace(homeLiteral, "$1~")
+      .replace(/\$\(|\$\{|<\(|>\(|[$(){}]/g, " ")))];
 }
 const PALAVRA_SEP = /[\s=<>|;&,]+/;
 
+// ─── onda S3.1 (0.45.0): a pasta ~/.claude inteira pelo terminal, a busca que passaria pelo .env, e o .gitignore ───
+// Trechos do comando (&& || ; | & e quebra de linha), o verbo de cada um (pulando sudo, env, VAR=, if/then/do…) e a
+// pasta em que cada um roda: `cd pasta && …` leva a pasta pros trechos seguintes (gate S3.1 r1).
+// gate S3.1 r3: o `&` de redirecionamento (2>&1, &>, >&2) NÃO separa trecho (senão o pipe depois dele sumia da conta);
+// `|&` é pipe.
+const TRECHO_SEP_CAPTURA = /(&&|\|\||\|&|[;|\n]|(?<![<>])&(?!>))/;
+const PREFIXO_VERBO = new Set(["sudo", "env", "time", "command", "nohup", "exec", "builtin", "if", "then", "else", "elif", "while", "until", "do", "!"]);
+const VERBO_PADRAO = new Set(["grep", "egrep", "fgrep", "zgrep", "rg", "ag", "ack", "sed", "awk", "findstr", "select-string", "sls"]);
+const VERBO_CD = new Set(["cd", "pushd", "chdir", "set-location", "sl", "push-location"]);
+const semTraco = (x) => !x.startsWith("-");
+const nomeProg = (l) => l.split("/").pop().replace(/\.exe$/, "");
+function trechos(leitura, o) {
+  let base = segNorm(o.cwd, o);
+  const out = [];
+  const pedacos = leitura.split(TRECHO_SEP_CAPTURA); // texto, separador, texto, separador…
+  let pipeAberto = false;
+  for (let p = 0; p < pedacos.length; p += 2) {
+    const texto = pedacos[p];
+    // este trecho recebe a saída do anterior (o pipe atravessa pedaço vazio: `ls |⏎ xargs cat`)
+    const sep = pedacos[p - 1];
+    const dePipe = sep === "|" || sep === "|&" || (pipeAberto && sep === "\n");
+    pipeAberto = dePipe && !texto.trim();
+    if (!texto.trim()) continue;
+    const tok = texto.trim().split(/\s+/).filter(Boolean);
+    let k = 0;
+    while (k < tok.length && (PREFIXO_VERBO.has(tok[k].toLowerCase()) || /^[A-Za-z_]\w*=/.test(tok[k]))) k++;
+    const verbo = k < tok.length ? nomeProg(tok[k].toLowerCase()) : "";
+    // /usr/bin/grep e C:/x/rg.exe contam como grep e rg: `low` guarda também o nome sem a pasta
+    const low = tok.flatMap((t) => { const l = t.toLowerCase(); const b = nomeProg(l); return b && b !== l && semTraco(l) ? [l, b] : [l]; });
+    // o padrão de quem busca ou troca texto (grep ".*x", sed 's/a/b/') é texto, não caminho: guarda a POSIÇÃO dele
+    let padrao = -1;
+    if (VERBO_PADRAO.has(verbo)) {
+      const ps = verbo === "select-string" || verbo === "sls";
+      const ip = tok.findIndex((x, i) => i > k && /^-pattern$/i.test(x));
+      if (ps && ip >= 0) padrao = ip + 1 < tok.length ? ip + 1 : -1;
+      else if (ps) padrao = tok.findIndex((x, i) => i > k && semTraco(x) && !/^-(path|literalpath|include|exclude)$/i.test(tok[i - 1]));
+      else if (!tok.some((x) => /^(-e|-f|--regexp|--file)$/.test(x))) padrao = tok.findIndex((x, i) => i > k && semTraco(x));
+      // sem outro argumento depois, o "padrão" pode ser o arquivo (`grep '' .env`: as aspas vazias somem na leitura)
+      if (padrao >= 0 && !tok.some((x, i) => i > padrao && semTraco(x))) padrao = -1;
+    }
+    out.push({ texto, tok, low, verbo, k, padrao, base, dePipe });
+    if (VERBO_CD.has(verbo)) {
+      const destino = tok.slice(k + 1).find(semTraco);
+      if (!destino) base = segNorm(o.home, { ...o, cwd: "/" });
+      else if (destino !== "-") base = segNorm(destino, { ...o, cwd: base });
+    }
+  }
+  return out;
+}
+// A1/A2/A3/A5: verbos que olham a pasta sem ler o que tem dentro dos arquivos (echo e printf só escrevem o nome;
+// git commit leva o caminho na mensagem)
+const VERBO_LIVRE = new Set(["ls", "dir", "mkdir", "test", "[", "stat", "du", "echo", "printf"]);
+const verboLivre = (t) => VERBO_LIVRE.has(t.verbo) || (t.verbo === "git" && t.low.includes("commit") && !t.tok.some((x) => /^(-F|--file(=.*)?|-[a-zA-Z]*F[a-zA-Z]*)$/.test(x))) ||
+  ((t.verbo === "get-childitem" || t.verbo === "gci") && !t.low.some((x) => /^-r(e(c(u(r(se?)?)?)?)?)?$/.test(x)));
+// gate S3.1 r2: a saída de quem "só mostra nome" pode ir por pipe pra quem abre o arquivo (`ls ~/.claude/* | xargs cat`).
+// A lista livre só vale se todo trecho que recebe a saída por pipe é um filtro de texto.
+const FILTRO_DE_TEXTO = new Set(["head", "tail", "wc", "grep", "egrep", "fgrep", "sort", "uniq", "cut", "tr", "column", "nl", "less", "more", // sed e awk ficam de fora (sabem rodar comando); tee também (grava a lista num arquivo)
+  "findstr"]);
+// conserto S3.1.1: no PowerShell o Select-String (sls) ABRE os arquivos que recebe pelo pipe, e o Where-Object roda um
+// bloco: não são filtro. Os outros cmdlets (e o `sort`, que lá é o Sort-Object) só são filtro se o comando não tem `{`
+// (`| sort-object { gc $_.FullName }`, `| select-object @{e={gc …}}`).
+const FILTRO_SEM_CHAVE = new Set(["select-object", "measure-object", "sort-object", "format-table", "format-list", "out-string", "sort"]);
+function saidaSoPraFiltro(ts, n, aceitos = FILTRO_DE_TEXTO, semChave = true) {
+  for (let j = n + 1; j < ts.length && ts[j].dePipe; j++) {
+    const v = ts[j].verbo;
+    if (FILTRO_SEM_CHAVE.has(v) && aceitos === FILTRO_DE_TEXTO ? !semChave : !aceitos.has(v)) return false;
+  }
+  return true;
+}
+// conserto S3.1.1: a lista de nomes gravada num arquivo. `>` conta, menos pra /dev/null (ou $null, NUL) e a cópia de
+// descritor (2>&1, >&2); `2>arquivo 1>&2` grava. `sort -o arquivo` e `uniq entrada saída` também gravam.
+function trechoGrava(t) {
+  if (/>/.test(t.texto.replace(/(?:&|\d)?>>?\s*(?:\/dev\/null|\$?\s?null|nul)(?=\s|$)/gi, "").replace(/\d?>&\d/g, ""))) return true;
+  const args = t.tok.slice(t.k + 1);
+  if (t.verbo === "sort") return args.some((x) => /^-[a-zA-Z]*o/.test(x) || /^--output(=|$)/.test(x));
+  if (t.verbo === "uniq") return args.filter((x, i) => (x === "-" || semTraco(x)) && !/^-[fsw]$/.test(args[i - 1] || "")).length > 1;
+  return false;
+}
+function gravaSaida(ts, n) {
+  if (trechoGrava(ts[n])) return true;
+  for (let j = n + 1; j < ts.length && ts[j].dePipe; j++) if (trechoGrava(ts[j])) return true;
+  return false;
+}
+// conserto S3.1.1: comando que define função ou alias pode redefinir o verbo livre (`ls(){ cat "$@";}; ls ~/.claude/*`)
+const DEFINE_VERBO = /(^|[\s;&|{(])(function\s|alias\s)|(^|[\s;&|])[\w.-]+\s*\(\s*\)/;
+// PowerShell: Set-Alias/New-Alias em qualquer ponto; sal/nal só em posição de comando.
+const DEFINE_ALIAS_PS = /(^|[^\w-])(set-alias|new-alias)(?![\w-])|(^|[;&|{(\n"'])\s*(sal|nal)\s/i;
+const SO_TEE = new Set(["tee"]);
+const CURINGA = /[*?[{]/;
+const flagCurta = (x, letras) => /^-[a-z]+$/i.test(x) && new RegExp(`[${letras}]`).test(x.slice(1));
+const GREP = new Set(["grep", "egrep", "fgrep", "zgrep"]);
+const LE_NO_POWERSHELL = /(^|[\s|;(])(select-string|sls|get-content|gc|cat|type)(?=[\s|;)]|$)/;
+// busca recursiva de CONTEÚDO num trecho (git grep fica de fora: só lê o que está no git)
+function buscaRecursiva(t, comandoLow) {
+  if (!t.verbo || t.verbo === "git") return false;
+  if (t.low.some((x) => x === "rg" || x === "ag" || x === "ack")) return true;
+  if (t.low.some((x) => GREP.has(x)) && t.tok.some((x) => flagCurta(x, "rR") || /^--(dereference-)?recursive$/.test(x) || /^--directories=recurse$/.test(x))) return true;
+  if (t.low.some((x) => GREP.has(x)) && t.low.some((x, i) => x === "-d" && t.low[i + 1] === "recurse")) return true;
+  if (t.low.includes("findstr") && t.low.includes("/s")) return true;
+  // PowerShell: Get-ChildItem -Recurse | Select-String … (a pasta está no trecho do Get-ChildItem)
+  // (-Recurse abreviado, `gci -r`, só conta com Select-String/Get-Content no comando: no bash `ls -r` é ordem inversa)
+  const recurse = t.low.includes("-recurse") || (t.low.some((x) => /^-r(e(c(u(rs?)?)?)?)?$/.test(x)) && (t.verbo === "gci" || t.verbo === "get-childitem" || /(^|[\s|;(])(select-string|sls|get-content|gc)(?=[\s|;)]|$)/.test(comandoLow)));
+  return recurse && (t.low.some((x) => x === "select-string" || x === "sls") || LE_NO_POWERSHELL.test(comandoLow));
+}
+// A4: quem lê (ou copia, ou empacota) o conteúdo de uma pasta inteira. "origem" = só conta se a pasta não é o destino
+// (último caminho do trecho): `cp -r x ~` grava na home, não lê a home.
+function leitorRecursivo(t, comandoLow) {
+  if (buscaRecursiva(t, comandoLow)) return "sempre";
+  if (t.low.some((x) => x === "zip" || x === "7z")) return "sempre";
+  // tar que CRIA (c, czf, -c, --create); extrair (-x … -C ~) grava
+  if (t.low.includes("tar") && t.tok.some((x, i) => /^--create$/.test(x) || (i === t.low.indexOf("tar") + 1 && /^-?[a-z]*c[a-z]*$/i.test(x)) || flagCurta(x, "c"))) return "sempre";
+  if (t.low.includes("cp") && t.tok.some((x) => flagCurta(x, "rRa") || /^--(recursive|archive)$/.test(x))) return "origem";
+  if (t.low.some((x) => x === "rsync" || x === "ditto")) return "origem";
+  if (t.low.includes("find") && (t.low.some((x) => /^-(exec|execdir|ok|okdir)$/.test(x)) || /\bxargs\b/.test(comandoLow))) return "sempre";
+  return false;
+}
+// argumentos que são valor de uma flag (não são pasta nem padrão)
+const FLAG_COM_VALOR = /^(--include|--exclude|--exclude-dir|-g|--glob|-t|--type|-T|-A|-B|-C|-m|-e|-f|--regexp|--file|-include|-exclude|-pattern|-filter)$/i;
+const NOMES_ENV = [".env", ".env.local", ".env.production"];
+const globCasa = (parte, nome) => {
+  const b = parte.split("/").pop();
+  const re = "^" + b.replace(/[.+^$()|\\]/g, "\\$&").replace(/\*+/g, ".*").replace(/\?/g, ".") + "$";
+  try { return new RegExp(re, "i").test(nome); } catch { return true; }
+};
+const casaEnv = (glob) => NOMES_ENV.some((n) => globCasa(glob, n));
+const pastaFixa = (p) => { const seg = p.split("/").slice(0, -1); const k = seg.findIndex((x) => CURINGA.test(x)); return (k < 0 ? seg : seg.slice(0, k)).join("/"); };
+const ehPasta = (p) => { try { return statSync(p).isDirectory(); } catch { return false; } };
+const existe = (p) => { try { statSync(p); return true; } catch { return false; } };
+/** As pastas em que a busca do trecho anda. `citou` = o trecho citou algum caminho (arquivo, pasta ou curinga); sem
+ *  caminho nenhum a busca roda na pasta do trecho. */
+function raizesDaBusca(t, o) {
+  const ot = { ...o, cwd: t.base };
+  const raizes = [];
+  let citou = false;
+  t.tok.forEach((a, i) => {
+    if (i <= t.k || i === t.padrao || !semTraco(a) || FLAG_COM_VALOR.test(t.tok[i - 1])) return;
+    if (CURINGA.test(a)) {
+      citou = true;
+      if (casaEnv(a)) raizes.push(segNorm(pastaFixa(a) || ".", ot));
+      return;
+    }
+    const p = segNorm(a, ot);
+    if (ehPasta(p)) { citou = true; raizes.push(p); }
+    else if (existe(p) || /[\/.~]/.test(a)) citou = true; // arquivo, ou caminho que não existe (o grep vai reclamar): não anda a pasta atual
+  });
+  if (!citou) raizes.push(segNorm(t.base, o));
+  return { raizes: [...new Set(raizes)], citou };
+}
+
+/** Bloco A: o comando lê a pasta ~/.claude inteira, usa curinga nela ou num nome com ponto da home, ou varre lendo
+ *  conteúdo a home ou uma pasta acima dela (gate S3.1 r1: `grep -r x /`, e `rg x` com a pasta atual na home). */
+function pastaClaudeInteira(cmd, ls, o) {
+  const hh = segNorm(o.home, { ...o, cwd: "/" }).toLowerCase();
+  const alvo = `${hh}/.claude`;
+  const comandoLow = cmd.toLowerCase();
+  const acima = (n) => n === hh || hh.startsWith(n.endsWith("/") ? n : n + "/"); // a home ou uma pasta acima dela
+  // escrito com a home por extenso (~, $HOME, caminho absoluto): nunca é "só o padrão da busca"
+  const comHome = (w) => /^~/.test(w) || w.replace(/\\/g, "/").toLowerCase().includes(hh);
+  // a exceção da lista livre não vale com substituição de comando no meio (`ls $(tar c ~/.claude)`)
+  const semSubstituicao = !/\$\(|`|[<>]\(/.test(cmd);
+  const semDefinicao = !DEFINE_VERBO.test(cmd) && !DEFINE_ALIAS_PS.test(cmd);
+  const semChave = !cmd.includes("{");
+  const raizEscrita = /(^|[\s="'(])\/+(?=[\s"'|;)&]|$)/.test(cmd);
+  for (const leitura of ls) {
+    const ts = trechos(leitura, o);
+    for (const [nt, t] of ts.entries()) {
+      if (!t.verbo) continue;
+      const ot = { ...o, cwd: t.base };
+      // gate S3.1 r3: a lista de nomes gravada num arquivo (`ls ~/.claude/* > l && xargs cat < l`) também não é "só mostrar"
+      const livre = semSubstituicao && semDefinicao && verboLivre(t) && !gravaSaida(ts, nt) && saidaSoPraFiltro(ts, nt, FILTRO_DE_TEXTO, semChave);
+      // A5: o trecho roda dentro da ~/.claude (pasta atual do gancho, ou depois de um cd)
+      if (t.base.toLowerCase() === alvo && !livre && !VERBO_CD.has(t.verbo) && t.verbo !== "pwd") return true;
+      const leitor = leitorRecursivo(t, comandoLow); // uma vez por trecho (gate S3.1 r1: por palavra ficava quadrático)
+      // A4 sem caminho: busca recursiva que roda na home ou acima dela (`grep -r iok_` com a pasta atual = home)
+      if (buscaRecursiva(t, comandoLow) && acima(t.base.toLowerCase()) && !raizesDaBusca(t, o).citou) return true;
+      const ultimo = [...t.tok].reverse().find(semTraco) ?? "";
+      for (let i = 0; i < t.tok.length; i++) {
+        for (const w of t.tok[i].split(PALAVRA_SEP)) {
+          const limpo = w.replace(/^[@:]+/, "");
+          if (!limpo || /^[a-z][a-z0-9+.-]*:\/\//i.test(limpo)) continue;
+          if (i === t.padrao && !comHome(limpo)) continue; // padrão de busca, não caminho
+          if (i > 0 && /^-(i?name|i?path|i?regex)$/.test(t.tok[i - 1]) && !comHome(limpo)) continue; // find -name ".*rc": padrão de nome
+          // valor de --exclude/--include/-g (`--exclude='.env*'` com a pasta atual na home não é curinga de pasta)
+          if ((/^(--exclude|--exclude-dir|--include|--glob)=/i.test(t.tok[i]) || (i > 0 && /^(--exclude|--exclude-dir|--include|-g|--glob|-include|-exclude)$/i.test(t.tok[i - 1]))) && !comHome(limpo)) continue;
+          // o `\;` do find -exec vira "/" na leitura que troca a barra invertida: só conta a raiz que está escrita no comando
+          if (/^\/+$/.test(limpo) && !raizEscrita) continue;
+          const n = segNorm(limpo, ot).toLowerCase();
+          // A1: a pasta em si (cd passa: o A5 guarda o que roda depois dele)
+          if (n === alvo && !livre && !VERBO_CD.has(t.verbo)) return true;
+          // A2: curinga no primeiro nível depois de .claude/
+          if (!livre && n.startsWith(alvo + "/") && CURINGA.test(n.slice(alvo.length + 1).split("/")[0])) return true;
+          // (gate S3.1 r3, achado tardio) curinga numa pasta ANTES de .claude: `cat /Users/*/.claude/*`
+          if (!livre && /[*?[{][^/]*\/(?:.*\/)?\.claude\/[^/]*[*?[{]/.test(n)) return true;
+          // A3: curinga num nome com ponto no primeiro nível da home
+          if (!livre && n.startsWith(hh + "/")) {
+            const primeiro = n.slice(hh.length + 1).split("/")[0];
+            if (primeiro.startsWith(".") && CURINGA.test(primeiro)) return true;
+          }
+          // A4: a home (ou uma pasta acima dela) como alvo de quem lê conteúdo
+          // (`~/*` e `~/*.*` contam como a home: findstr /s x %USERPROFILE%\*)
+          if (leitor && acima(n.replace(/(\/[*?.]+)+$/, "") || "/") && (leitor === "sempre" || !ultimo.endsWith(limpo))) return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+// Bloco B: exclusão dos arquivos de senhas que o terminal reconhece (as aspas já saíram da leitura). Vale só no trecho
+// em que está (gate S3.1 r1), e só se cobre todos: `.env*`, ou `.env` junto com `.env.*`.
+const EXCLUSAO_ENV = /(?:--exclude(?:=|\s+)|(?:-g|--glob)(?:=|\s*)!(?:\*\*\/)?|-exclude\s+)(\*?\.env(?:\.?\*)?)(?=\s|$)/gi;
+const semExclusao = (t) => t.replace(/\\!/g, "!").replace(EXCLUSAO_ENV, " ");
+const semComentario = (t) => t.replace(/(^|\s)#.*$/, "$1");
+function temExclusao(texto) {
+  const padroes = [...semComentario(texto).replace(/\\!/g, "!").matchAll(EXCLUSAO_ENV)].map((m) => m[1].toLowerCase());
+  return padroes.some((p) => p.endsWith(".env*")) || (padroes.includes(".env") && padroes.includes(".env.*"));
+}
+// filtro positivo que não casa arquivo de senhas: --include='*.ts', -g '*.ts', -t ts, -Include *.ts
+function filtroSemEnv(t, cmd) {
+  // gate S3.1 r2: chaves no comando ({ts,env}) já chegam desmontadas na leitura: sem crédito de filtro
+  if (/[{}]/.test(cmd)) return false;
+  // -t/--type só do rg, e minúsculo (-T/--type-not EXCLUI um tipo e busca o resto; no ag, -t é "todo texto")
+  if (t.low.includes("rg") && t.tok.some((x) => x === "-t" || /^-t[a-z]+$/.test(x) || /^--type(=|$)/.test(x))) return true;
+  const positivos = [];
+  t.tok.forEach((x, i) => {
+    const m = /^(?:--include|--glob)=(.+)$/i.exec(x);
+    if (m) positivos.push(m[1]);
+    else if (/^(--include|-g|--glob|-include)$/i.test(t.tok[i - 1] ?? "")) positivos.push(x);
+  });
+  const pos = positivos.filter((p) => !p.startsWith("!"));
+  return pos.length > 0 && !pos.some(casaEnv);
+}
+/** Bloco B (terminal): busca recursiva de conteúdo, sem exclusão e sem filtro, numa pasta que tem arquivo de senhas.
+ *  Devolve { buscaEnv: caminho } | { semConferir: true } | null. */
+function buscaNoTerminal(cmd, ls, o, liberado) {
+  const comandoLow = cmd.toLowerCase();
+  let semConferir = false;
+  const vistas = new Map(); // as leituras do mesmo comando repetem a raiz: anda cada pasta uma vez só
+  for (const leitura of ls) {
+    for (const t of trechos(leitura, o)) {
+      if (!buscaRecursiva(t, comandoLow) || temExclusao(t.texto) || filtroSemEnv(t, cmd)) continue;
+      for (const raiz of raizesDaBusca(t, o).raizes) {
+        if (!vistas.has(raiz)) {
+          const marca = {};
+          vistas.set(raiz, { achado: temArquivoDeSenhas(raiz, { pular: liberado, marca }), estourou: !!marca.estourou && ehPasta(raiz) });
+        }
+        const v = vistas.get(raiz);
+        if (v.achado) return { buscaEnv: segNorm(v.achado, o) };
+        if (v.estourou) semConferir = true;
+      }
+    }
+  }
+  return semConferir ? { semConferir: true } : null;
+}
+// Bloco B (Grep): glob com chaves ({a,b}) aberto em partes; exclusões que valem
+function abreChaves(g) {
+  const m = /^(.*?)\{([^{}]*)\}(.*)$/.exec(g);
+  return m ? m[2].split(",").flatMap((x) => abreChaves(m[1] + x + m[3])) : [g];
+}
+const EXCLUSAO_GLOB = new Set(["!.env*", "!**/.env*", "!*.env*", "!**/*.env*"]);
+// Bloco C: `echo .env >> .gitignore` escreve o NOME no .gitignore, não abre arquivo de senhas
+const GITIGNORE_ENV = /^\s*(echo|printf)\s+["']?\.env[\w.*-]*["']?(\\n)?\s*>>?\s*\S*\.gitignore\s*$/;
+
 /** O que o pedido toca de segredo: { trancado: "chave"|"conta"|null, envs: [caminhos normalizados] }. */
-export function segredos(tool, input, { home = homedir(), cwd = process.cwd(), platform = process.platform } = {}) {
+export function segredos(tool, input, { home = homedir(), cwd = process.cwd(), platform = process.platform, now = Date.now() } = {}) {
   const o = { home, cwd, platform };
   const envs = new Set();
   if (tool === "Bash" || tool === "PowerShell") {
@@ -555,25 +830,43 @@ export function segredos(tool, input, { home = homedir(), cwd = process.cwd(), p
     if (lows.some((t) => /\.credentials\.json/.test(t) || /(^|[\/\s=<>|;&,])\.claude\.json(?![a-z0-9_-])/.test(t))) return { trancado: "conta", envs: [] };
     // gate S3 r1 (B1): com cd/pushd/Set-Location/-C/--prefix no comando, .env pelo nome curto não se resolve pelo cwd
     // gate S3 r2: Push-Location, --chdir (env), --work-tree (git) e `cd;`/`cd&&` colados também mudam de pasta
+    // S3.1 Bloco A: a pasta ~/.claude inteira (ou curinga nela) não tem pergunta
+    if (pastaClaudeInteira(cmd, ls, o)) return { trancado: null, pastaClaude: true, envs: [] };
+    // S3.1 Bloco C: pôr o nome .env no .gitignore não é abrir o arquivo
+    if (GITIGNORE_ENV.test(cmd) && !/[|;&$`<\n\r]/.test(cmd)) return { trancado: null, envs: [] };
     const mudaPasta = [...lows, cmd.toLowerCase()].some((t) => /(^|[\s;&|(])(cd|pushd|chdir|set-location|sl|push-location)(?=[\s;&|)"']|$)/.test(t) || /\s(-c|--directory|--prefix|--cwd|--chdir|--work-tree|--git-dir)(\s|=)/.test(t));
     let curto = false;
-    for (const t of ls) {
-      for (const w of t.split(PALAVRA_SEP)) {
-        if (!w || /^[a-z][a-z0-9+.-]*:\/\//i.test(w)) continue;
-        const limpo = w.replace(/^[@:]+/, "");
-        // HEAD:.env (git show) e afins: o que vem depois do último ":" também conta (menos letra de unidade C:/)
-        const cands = [limpo];
-        const k = limpo.lastIndexOf(":");
-        if (k > 0 && !/^[A-Za-z]:[\\/]/.test(limpo)) cands.push(limpo.slice(k + 1));
-        for (const c of cands) {
-          if (!c || !(ehArquivoDeSenhas(c) || /^\.env[*?[]/i.test(c.split("/").pop()))) continue;
-          const abs = /^(\/|~|[A-Za-z]:\/)/.test(c) || c.startsWith(String(home));
-          if (mudaPasta && !abs) curto = true;
-          envs.add(segNorm(c, o));
+    // S3.1: o laço anda por trecho. `--exclude=.env*` e `-g '!.env*'` tiram o arquivo de senhas da busca (não contam como
+    // querer abrir); o padrão de quem busca texto (`grep .env .gitignore`) é texto; e `echo`/`printf` só escrevem o NOME
+    // (`echo .env >> .gitignore`, `echo .env | tee -a .gitignore`): deles só conta o destino depois do `>`.
+    const semSubstituicao = !/\$\(|`|[<>]\(/.test(cmd);
+    for (const leitura of ls) {
+      const ts = trechos(semExclusao(leitura), o);
+      for (const [n, t] of ts.entries()) {
+        // o nome só é "só nome" se não vai por pipe pra quem abre arquivo (`echo .env | xargs cat`): sem pipe, ou só pro tee
+        const soNome = semSubstituicao && (t.verbo === "echo" || t.verbo === "printf") && !t.texto.includes("<") && saidaSoPraFiltro(ts, n, SO_TEE);
+        const pedacos = soNome ? [[-2, t.texto.includes(">") ? t.texto.slice(t.texto.indexOf(">")) : ""]] : t.tok.map((x, i) => [i, x]);
+        for (const [i, pedaco] of pedacos) {
+          if (i === t.padrao && t.padrao >= 0) continue;
+          for (const w of pedaco.split(PALAVRA_SEP)) {
+            if (!w || /^[a-z][a-z0-9+.-]*:\/\//i.test(w)) continue;
+            const limpo = w.replace(/^[@:]+/, "");
+            // HEAD:.env (git show) e afins: o que vem depois do último ":" também conta (menos letra de unidade C:/)
+            const cands = [limpo];
+            const k = limpo.lastIndexOf(":");
+            if (k > 0 && !/^[A-Za-z]:[\\/]/.test(limpo)) cands.push(limpo.slice(k + 1));
+            for (const c of cands) {
+              if (!c || !(ehArquivoDeSenhas(c) || /^\.env[*?[]/i.test(c.split("/").pop()))) continue;
+              const abs = /^(\/|~|[A-Za-z]:\/)/.test(c) || c.startsWith(String(home));
+              if (mudaPasta && !abs) curto = true;
+              envs.add(segNorm(c, o));
+            }
+          }
         }
       }
     }
-    return { trancado: null, envs: [...envs], curto };
+    const busca = buscaNoTerminal(cmd, ls, o, (c) => envLiberado(segNorm(c, o), { home, now }));
+    return { trancado: null, envs: [...envs], curto, ...(busca ?? {}) };
   }
   const alvos = [input.file_path, input.notebook_path, input.path].filter((x) => typeof x === "string" && x);
   for (const a of alvos) {
@@ -592,12 +885,32 @@ export function segredos(tool, input, { home = homedir(), cwd = process.cwd(), p
     // glob com nome de segredo: o glob conta como o arquivo dentro da pasta
     const g = typeof input.glob === "string" ? input.glob : "";
     if (/iron-office-api-key|\.credentials\.json|(^|\/)\.claude\.json/i.test(g)) return { trancado: "chave", envs: [] };
-    for (const parte of g.split(/[{},\s]+/)) {
+    const partes = g.split(/[\s,]+(?![^{]*\})/).flatMap(abreChaves).filter(Boolean); // gate S3.1 r1: `**/*.{ts,env}` abre em partes inteiras
+    for (const parte of partes) {
+      if (parte.startsWith("!")) continue; // S3.1: exclusão não é alvo
       const b = parte.split("/").pop();
       if (!b || !(ehArquivoDeSenhas(b) || /^\.env[*?[]/i.test(b))) continue;
       // gate S3 r2: glob sem pasta fixa (".env", "**/.env") casa em qualquer subpasta: a liberação de um caminho não cobre
       if (!parte.includes("/") || parte.includes("**")) return { trancado: null, envs: [], curto: true };
       envs.add(segNorm(raiz + "/" + parte, o));
+    }
+    // S3.1 Bloco B: busca numa pasta, sem glob que restrinja e sem a exclusão, passaria pelo arquivo de senhas.
+    // Glob positivo que não casa arquivo de senhas (*.ts) passa sem andar a pasta; o que casa e tem pasta fixa na frente
+    // (src/**) anda só aquela pasta.
+    const positivas = partes.filter((p) => !p.startsWith("!"));
+    const casam = positivas.filter(casaEnv);
+    const porTipo = typeof input.type === "string" && input.type;
+    const exclui = partes.some((p) => EXCLUSAO_GLOB.has(p));
+    if (!envs.size && !porTipo && !exclui && (!positivas.length || casam.length)) {
+      const raizes = positivas.length ? [...new Set(casam.map((p) => segNorm(raiz + "/" + pastaFixa(p), o)))] : [raiz];
+      let semConferir = false;
+      for (const r of raizes) {
+        const marca = {};
+        const achado = temArquivoDeSenhas(r, { pular: (c) => envLiberado(segNorm(c, o), { home, now }), marca });
+        if (achado) return { trancado: null, envs: [], buscaEnv: segNorm(achado, o) };
+        if (marca.estourou && ehPasta(r)) semConferir = true;
+      }
+      if (semConferir) return { trancado: null, envs: [], semConferir: true };
     }
   }
   return { trancado: null, envs: [...envs] };
@@ -641,9 +954,10 @@ export function decide(hook, { home = homedir(), now = Date.now(), platform = pr
   if (tocaPorteiro(tool, input, home, cwd)) return { reason: MOTIVO_PASTA, registro: { item: "porteiro", tipo: "pasta ou chave do porteiro" } };
 
   // onda S3: segredo antes da instalação (trancado barra sempre; .env sem liberação barra e manda perguntar)
-  const seg = segredos(tool, input, { home, cwd, platform });
+  const seg = segredos(tool, input, { home, cwd, platform, now });
   if (seg.trancado) return { reason: MOTIVO_TRANCADO[seg.trancado], registro: { item: seg.trancado === "chave" ? "chave do Iron Office" : "conta do Claude", tipo: "arquivo trancado" } };
   if (seg.busca) return { reason: MOTIVO_BUSCA, registro: { item: "busca na pasta ~/.claude", tipo: "arquivo trancado" } };
+  if (seg.pastaClaude) return { reason: MOTIVO_PASTA_CLAUDE, registro: { item: "pasta ~/.claude inteira", tipo: "arquivo trancado" } };
   if (seg.curto) return { reason: MOTIVO_ENV_CD, registro: { item: "arquivo .env com mudança de pasta", tipo: "arquivo de senhas" } };
   const recusado = seg.envs.find((c) => envLiberado(c, { home, now, tipo: "env-nao" }));
   if (recusado) {
@@ -655,7 +969,17 @@ export function decide(hook, { home = homedir(), now = Date.now(), platform = pr
     const meio = envMeio(envFechado, { home });
     return { reason: motivoEnv(envFechado, { home }), registro: { item: meio, tipo: "arquivo de senhas", hash: envHash(envFechado), curto: meio } };
   }
-  if (ehLeitura) return seg.envs.length ? { pass: true, registro: seg.envs.map((c) => ({ item: envMeio(c, { home }), tipo: "arquivo de senhas", decisao: "liberado" })) } : null;
+  // S3.1 Bloco B: a busca volta pro Iron refazer sem os arquivos de senhas (o aluno não vê pergunta)
+  if (seg.buscaEnv) {
+    const meio = envMeio(seg.buscaEnv, { home });
+    return { reason: MOTIVO_BUSCA_ENV(meio), registro: { item: meio, tipo: "arquivo de senhas", decisao: "busca devolvida" } };
+  }
+  // pasta grande demais pra conferir no tempo do gancho: passa, e fica escrito no registro
+  const semConferir = seg.semConferir ? [{ item: "busca em pasta grande", tipo: "arquivo de senhas", decisao: "busca sem conferir (pasta grande)" }] : [];
+  if (ehLeitura) {
+    const reg = [...seg.envs.map((c) => ({ item: envMeio(c, { home }), tipo: "arquivo de senhas", decisao: "liberado" })), ...semConferir];
+    return reg.length ? { pass: true, registro: reg } : null;
+  }
 
   let items = [];
   if (ehComando) items = commandItems(typeof input.command === "string" ? input.command : "", { cwd });
@@ -664,10 +988,10 @@ export function decide(hook, { home = homedir(), now = Date.now(), platform = pr
     if (f) items = [f];
   }
   const fora = items.filter((x) => x.item && !x.casa);
-  if (!fora.length) return null;
+  if (!fora.length) return semConferir.length ? { pass: true, registro: semConferir } : null;
   const ok = new Set(liberados(home).filter((l) => l && !String(l.tipo ?? "").startsWith("env") && typeof l.hash === "string" && Number(l.until) > now).map((l) => l.hash));
   const barrado = fora.find((x) => !ok.has(hashOf(shown(x.item))));
-  if (!barrado) return { pass: true, registro: fora.map((x) => ({ item: x.item, tipo: x.tipo, decisao: "liberado" })) };
+  if (!barrado) return { pass: true, registro: [...fora.map((x) => ({ item: x.item, tipo: x.tipo, decisao: "liberado" })), ...semConferir] };
   return { reason: motivo(barrado.item, barrado.tipo), registro: { item: barrado.item, tipo: barrado.tipo } };
 }
 
@@ -710,7 +1034,7 @@ async function main() {
   const d = decide(hook, { home });
   if (!d) return;
   if (d.pass) return registra(home, d.registro);
-  registra(home, [{ ...d.registro, decisao: "barrado" }]);
+  registra(home, [{ decisao: "barrado", ...d.registro }]); // S3.1: a busca devolvida tem a decisão dela
   const reason = redactKeys(d.reason, 3000).text;
   const out = JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason } });
   // no macOS o stdout num pipe é assíncrono: espera escrever antes do exit (senão o JSON sai cortado e o comando passa)

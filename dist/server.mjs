@@ -26271,7 +26271,7 @@ function garantiaMs(t, env = process.env) {
 import { fileURLToPath } from "node:url";
 
 // hooks/shared.mjs
-import { readFileSync as readFileSync5 } from "node:fs";
+import { readFileSync as readFileSync5, readdirSync as readdirSync3, statSync as statSync3 } from "node:fs";
 import { createHash as createHash2 } from "node:crypto";
 import { homedir as homedir3 } from "node:os";
 import { join as join4 } from "node:path";
@@ -26485,7 +26485,7 @@ function envAskCheck(text2, options, { home = homedir3(), platform = process.pla
 }
 
 // src/server.mjs
-var VERSION = "0.44.0";
+var VERSION = "0.45.0";
 var PAGE_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 var BASE = (process.env.IRON_OFFICE_URL || "https://ironoffice.app").replace(/\/+$/, "");
 var KEY_PATH = join5(homedir4(), ".claude", "iron-office-api-key");
@@ -28126,7 +28126,7 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
       return text(out);
     } catch (e) {
       if (e.status === 403 && e.data?.refused === true) {
-        return text(`${redactKeys(String(e.data.error ?? "O aluno recusou h\xE1 pouco."), 300).text} Nada foi feito na loja.`, true);
+        return text(`${redactKeys(String(e.data.error ?? "O aluno recusou h\xE1 pouco."), 300).text} Nada foi feito na loja. Ao falar com o aluno diga 'daqui a 10 minutos'; n\xE3o calcule nem escreva hor\xE1rio.`, true);
       }
       if (e.status === 409 && Array.isArray(e.data?.stores)) {
         const list2 = e.data.stores.map((x) => `${redactKeys(String(x.name ?? ""), 80).text} (project_id ${x.project_id})`).join(", ");

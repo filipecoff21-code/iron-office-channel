@@ -11,6 +11,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { estadoPrimeira } from "../src/primeira.mjs";
 import { acquireLockFile } from "../src/lock.mjs";
+import { s31 } from "./s31.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SERVER = join(ROOT, "dist", "server.mjs");
@@ -1084,6 +1085,7 @@ async function runHook(home, url, input, channel = "1", hookPath = HOOK) {
   check("S2 202 de liberação: pede o Sim, manda repetir a MESMA chamada depois e não fatiar", !isErr(s, 2) && /^Pedi a confirmação do aluno no chat \("O Iron vai apagar/.test(txt(s, 2)) && /MESMA chamada de novo/.test(txt(s, 2)) && /Se clicar em Não, não repita/.test(txt(s, 2)) && /partes menores/.test(txt(s, 2)) && !/Recusar/.test(txt(s, 2)), txt(s, 2));
   check("S2 202 de liberação já pendente: espera o clique, não manda de novo", /^Já pedi essa confirmação/.test(txt(s, 3)) && /Espere o clique/.test(txt(s, 3)), txt(s, 3));
   check("S2 403 recusado: erro com a frase do site e 'nada foi feito'", isErr(s, 4) && /recusou há pouco/.test(txt(s, 4)) && /Nada foi feito/.test(txt(s, 4)), txt(s, 4));
+  check("S3.1 D3: a recusa manda dizer 'daqui a 10 minutos' e não escrever horário", txt(s, 4).endsWith("Nada foi feito na loja. Ao falar com o aluno diga 'daqui a 10 minutos'; não calcule nem escreva horário."), txt(s, 4));
   const init = s.out.find((o) => o.msg.id === 1)?.msg.result?.instructions ?? "";
   check("S2 instrução: o Sim do 'foi você?' é a exceção do 'não execute nada' (no bloco do canal e na skill)", /não execute nem proponha de novo, salvo aviso 'Mande a MESMA chamada': aí repita/.test(init) && /salvo aviso 'Mande a MESMA chamada': repita/.test(SKILL), init.slice(-500));
   s.p.kill();
@@ -2945,7 +2947,7 @@ async function runHook(home, url, input, channel = "1", hookPath = HOOK) {
   const g = js(s, 18);
   check("59 image_generate com 2+ imagens: 'proximo' manda a ask com images, nunca os links", /`ask` com `images`/.test(g.proximo ?? "") && g.images?.length === 2 && !/sign\.supabase/.test(txt(s, 18)), txt(s, 18));
   const init = s.out.find((o) => o.msg.id === 1)?.msg.result;
-  check("59 bloco de instruções no tamanho atual (BLOCO_ATUAL) e sem image_get nele", (init?.instructions ?? "").length === BLOCO_ATUAL && !(init?.instructions ?? "").includes("image_get") && init?.serverInfo?.version === VERSAO_ATUAL && VERSAO_ATUAL === "0.44.0", `${(init?.instructions ?? "").length} ${init?.serverInfo?.version}`);
+  check("59 bloco de instruções no tamanho atual (BLOCO_ATUAL) e sem image_get nele", (init?.instructions ?? "").length === BLOCO_ATUAL && !(init?.instructions ?? "").includes("image_get") && init?.serverInfo?.version === VERSAO_ATUAL && VERSAO_ATUAL === "0.45.0", `${(init?.instructions ?? "").length} ${init?.serverInfo?.version}`);
   s.p.kill();
   f.srv.close();
 }
@@ -3594,6 +3596,12 @@ async function runHook(home, url, input, channel = "1", hookPath = HOOK) {
     sv.p.kill();
     f.srv.close();
   }
+}
+
+// ─── S3.1 (0.45.0): pasta ~/.claude inteira, busca que passaria pelo .env, .gitignore ─────────
+{
+  console.log("onda S3.1: pasta do Claude inteira e busca que devolve senha (0.45.0)");
+  await s31(check, { hooksDir: join(ROOT, "hooks"), casa });
 }
 
 // ─── onda 75b (0.39.0): foto e print pro Iron pelo chat ─────────────────

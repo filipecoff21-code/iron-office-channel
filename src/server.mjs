@@ -22,7 +22,7 @@ import { proximaEspera, garantiaMs } from "./ritmo.mjs";
 import { fileURLToPath } from "node:url";
 import { redactKeys, feedOn, PORTEIRO_ID_RE, porteiroAskCheck, ENV_ID_RE, ENV_LIBERA_MS, envAskCheck } from "../hooks/shared.mjs";
 
-const VERSION = "0.44.0";
+const VERSION = "0.45.0";
 const PAGE_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const BASE = (process.env.IRON_OFFICE_URL || "https://ironoffice.app").replace(/\/+$/, "");
 const KEY_PATH = join(homedir(), ".claude", "iron-office-api-key");
@@ -1866,7 +1866,7 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
     } catch (e) {
       // 0.37.0 (onda S2): o aluno disse Não há pouco; o site barra o mesmo tipo de ação por 10 min
       if (e.status === 403 && e.data?.refused === true) {
-        return text(`${redactKeys(String(e.data.error ?? "O aluno recusou há pouco."), 300).text} Nada foi feito na loja.`, true);
+        return text(`${redactKeys(String(e.data.error ?? "O aluno recusou há pouco."), 300).text} Nada foi feito na loja. Ao falar com o aluno diga 'daqui a 10 minutos'; não calcule nem escreva horário.`, true);
       }
       // 409: mais de uma loja conectada e nenhuma escolhida
       if (e.status === 409 && Array.isArray(e.data?.stores)) {

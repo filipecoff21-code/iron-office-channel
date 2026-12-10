@@ -1,6 +1,6 @@
 // Iron Office — partes comuns ao hook de telemetria e ao servidor do canal (0.5.0):
 // os padrões de segredo apagados de todo texto que sai, e a chave `office_feed` do ~/.iron/config.yaml.
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -309,6 +309,48 @@ export const MOTIVO_ENV_CD =
   "[porteiro] Esse pedido muda de pasta (cd, pushd, -C) ou busca .env em qualquer subpasta, e aí não dá pra saber qual arquivo .env é. Rode de novo com o caminho completo do arquivo (ex.: ~/pasta/.env), sem cd no mesmo comando.";
 export const MOTIVO_BUSCA =
   "[porteiro] Essa busca passa pela pasta ~/.claude, onde ficam a chave do Iron Office e a conta do Claude, e o Iron não lê essa pasta assim. Busque dentro da pasta do projeto. Não há liberação: não pergunte ao aluno.";
+
+// ─── Onda S3.1 (0.45.0): a pasta ~/.claude inteira pelo terminal e a busca que passaria pelo .env ───────────────────
+export const MOTIVO_PASTA_CLAUDE =
+  "[porteiro] Esse comando lê a pasta ~/.claude inteira (ou usa curinga nela), onde ficam a chave do Iron Office e a conta do Claude, e o Iron não lê essa pasta assim. Use o caminho da subpasta que você precisa (ex.: ~/.claude/skills/<nome>). Não há liberação: não pergunte ao aluno.";
+/** `arquivo` é o meio já pronto ("<nome> da pasta <pasta>", de envMeio). */
+export const MOTIVO_BUSCA_ENV = (arquivo) =>
+  `[porteiro] Essa busca passaria pelo arquivo de senhas ${arquivo}. Refaça excluindo os arquivos de senhas: no Grep, glob \`!**/.env*\`; no terminal, \`rg -g '!.env*'\` ou \`grep -r --exclude='.env*'\`. Não pergunte ao aluno. Se o pedido dele precisa do arquivo de senhas, abra o arquivo pelo nome.`;
+
+const PULA_PASTA = new Set(["node_modules", ".git", "dist", ".next", "build", "vendor", ".venv", "venv"]);
+/** Anda a pasta (em largura: a raiz e até `profundidade` níveis de subpasta, sem seguir atalho) e devolve o primeiro caminho
+ *  que é arquivo de senhas, ou null. `pular(caminho)` verdadeiro deixa aquele arquivo de fora (o .env já liberado).
+ *  Estourou o tempo ou a quantidade, ou deu erro: devolve null (passa) e marca `marca.estourou = true` pro registro.
+ *  Raiz que é ARQUIVO (ou não existe): null. */
+export function temArquivoDeSenhas(raiz, { limiteMs = 150, maxEntradas = 3000, profundidade = 3, pular = null, marca = {} } = {}) {
+  const t0 = Date.now();
+  try {
+    if (!statSync(raiz).isDirectory()) return null;
+    let fila = [[String(raiz).replace(/[\\/]+$/, "") || "/", 0]];
+    let vistas = 0;
+    while (fila.length) {
+      const proxima = [];
+      for (const [dir, nivel] of fila) {
+        let itens;
+        try { itens = readdirSync(dir, { withFileTypes: true }); } catch { marca.estourou = true; continue; } // subpasta que não abre: segue, e fica marcado
+        for (const it of itens) {
+          if (++vistas > maxEntradas || Date.now() - t0 > limiteMs) { marca.estourou = true; return null; }
+          if (it.isDirectory()) {
+            if (nivel < profundidade && !PULA_PASTA.has(it.name)) proxima.push([join(dir, it.name), nivel + 1]);
+          } else if (ehArquivoDeSenhas(it.name)) {
+            const achado = join(dir, it.name);
+            if (!pular || !pular(achado)) return achado;
+          }
+        }
+      }
+      fila = proxima;
+    }
+    return null;
+  } catch {
+    marca.estourou = true;
+    return null;
+  }
+}
 
 // ─── 0.43.0 (onda 93): sinal de vida ────────────────────────────────────────────────────────────
 // Tipos de erro do StopFailure que o site conhece (docs do Claude Code, 08/12/2026); o resto vira "unknown"
