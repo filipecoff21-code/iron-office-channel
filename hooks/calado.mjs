@@ -30,7 +30,7 @@ async function main() {
   const p = semResposta();
   if (!p) return;
   if (hook.stop_hook_active !== true) {
-    process.stdout.write(JSON.stringify({ decision: "block", reason: MOTIVO_CALADO(p.id) }));
+    process.stdout.write(JSON.stringify({ decision: "block", reason: MOTIVO_CALADO(p.id, p.chat_id) }));
     return;
   }
   const key = readKey();

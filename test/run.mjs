@@ -4105,7 +4105,7 @@ const espera = async (cond, ms = 5000) => { const t0 = Date.now(); while (Date.n
     escreve(h, { pid: process.pid, at: agora, itens: [{ id: "nao-e-uuid", chat_id: "c1", ts: agora }] });
     check("100 semResposta: id que não é UUID ignorado", semResposta({ home: h }) === null);
     escreve(h, { pid: process.pid, at: agora, itens: [{ id: U2, chat_id: "c1", ts: agora - 1000 }, { id: U3, chat_id: "c1", ts: agora, sistema: true }, { id: U1, chat_id: "c2", ts: agora - 5000 }] });
-    check("100 semResposta: devolve a mais antiga do aluno", semResposta({ home: h })?.id === U1, JSON.stringify(semResposta({ home: h })));
+    check("100 semResposta: lote de 2+ do aluno devolve a MAIS RECENTE (é a que o site mostra; gate 100 r1), com o chat_id dela", semResposta({ home: h })?.id === U2 && semResposta({ home: h })?.chat_id === "c1", JSON.stringify(semResposta({ home: h })));
     escreve(h, { pid: process.pid, at: agora, itens: [] });
     check("100 semResposta: fila vazia = null", semResposta({ home: h }) === null);
   }
@@ -4144,7 +4144,7 @@ const espera = async (cond, ms = 5000) => { const t0 = Date.now(); while (Date.n
     r = await runCalado(h, f.url, stop(false));
     let j = {};
     try { j = JSON.parse(r.out); } catch {}
-    check("100 gancho: com pendente segura UMA vez, com o id e o pedido de reply", r.code === 0 && j.decision === "block" && j.reason === MOTIVO_CALADO(U1) && j.reason.includes(U1) && /reply/.test(j.reason) && /nunca só no terminal/.test(j.reason) && eventos().length === 0, r.out);
+    check("100 gancho: com pendente segura UMA vez, com o id e o pedido de reply", r.code === 0 && j.decision === "block" && j.reason === MOTIVO_CALADO(U1, "c1") && j.reason.includes(U1) && j.reason.includes("chat_id c1") && /reply/.test(j.reason) && /nunca só no terminal/.test(j.reason) && eventos().length === 0, r.out);
     r = await runCalado(h, f.url, stop(true));
     await sleep(100);
     const e = eventos();

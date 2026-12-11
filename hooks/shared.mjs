@@ -414,8 +414,9 @@ export function sinal(hook) {
 // conversa e horário, NUNCA o texto da mensagem. O gancho Stop (hooks/calado.mjs) lê e decide.
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const PENDENTES_TTL_MS = 30 * 60_000;
-export const MOTIVO_CALADO = (id) =>
-  `Há mensagem do aluno sem resposta no chat (message_id ${id}). Responda agora pela ferramenta reply com o chat_id dela. Se não pode atender, diga isso em 1 linha pelo reply; nunca só no terminal.`;
+// Gate 100 r1: o motivo leva o chat_id (o modelo não precisa achar a tag no contexto).
+export const MOTIVO_CALADO = (id, chatId) =>
+  `Há mensagem do aluno sem resposta no chat (message_id ${id}${chatId ? `, chat_id ${chatId}` : ""}). Responda agora pela ferramenta reply com ${chatId ? "esse chat_id" : "o chat_id dela"}. Se não pode atender, diga isso em 1 linha pelo reply; nunca só no terminal.`;
 export const pendentesPath = (home = homedir()) => join(home, ".iron", "office-pendentes.json");
 
 /** itens: [{ id, chat_id, ts (ms), sistema }]. Escrita atômica; erro de disco em silêncio. */
@@ -457,7 +458,9 @@ const vivo = (pid) => {
   }
 };
 
-/** A mensagem do aluno mais antiga ainda sem resposta (≤ 30 min, servidor vivo, não é do sistema), ou null. */
+/** A mensagem do aluno MAIS RECENTE ainda sem resposta (≤ 30 min, servidor vivo, não é do sistema), ou null.
+ *  Gate 100 r1: a mais recente, porque o site mostra o aviso no último pedido; com a mais antiga, um lote de 2+
+ *  mensagens nunca virava "calado". */
 export function semResposta({ home = homedir(), now = Date.now(), pidVivo = vivo } = {}) {
   let dado;
   try {
@@ -468,7 +471,7 @@ export function semResposta({ home = homedir(), now = Date.now(), pidVivo = vivo
   if (!dado || typeof dado !== "object" || !Array.isArray(dado.itens) || !pidVivo(dado.pid)) return null;
   const itens = dado.itens
     .filter((i) => i && typeof i === "object" && !i.sistema && UUID_RE.test(String(i.id)) && Number.isFinite(i.ts) && now - i.ts <= PENDENTES_TTL_MS && i.ts <= now + 60_000)
-    .sort((a, b) => a.ts - b.ts);
+    .sort((a, b) => b.ts - a.ts);
   return itens.length ? { id: String(itens[0].id), chat_id: String(itens[0].chat_id ?? "") } : null;
 }
 
