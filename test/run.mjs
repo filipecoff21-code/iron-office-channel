@@ -69,6 +69,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // sobe o servidor MCP; devolve o processo, as linhas que ele escreveu e um send()
 // onda 31a: o único retoque do bloco desde a v0.17.0: o atalho do Spy e os encurtamentos que o fizeram caber
 const DESFAZ_31A = (l) => l
+  // onda 74 (0.47.0): gatilho de avaliações; pra caber, saem 2 exemplos que já estão na descrição das skills imagens e minerar
+  .replace("'minerar', 'produto vencedor' → `minerar`; 'importa reviews', 'inventa/faz avaliações' → `avaliacoes`; página de venda", "'o que está vendendo em <país>', 'minerar', 'produto vencedor' → `minerar`; página de venda")
+  .replace("imagem ('gera uma imagem', 'sobe/tira essa da Shopify')", "imagem ('gera uma imagem', 'variação da imagem <id>', 'sobe/tira essa da Shopify')")
   // onda S2.1 (0.41.1): a cláusula de segredo separa o computador (nunca) da loja ativa (pode, ≤ 20; mais, deliver); a linha 1 perde message_id e ts pra caber
   .replace('<channel source="iron-office" chat_id="…" user="aluno">', '<channel source="iron-office" chat_id="…" message_id="…" user="aluno" ts="…">')
   .replace("Senha, chave, token, `.env`, `~/.claude.json`, `~/.claude/iron-office-api-key`, segredo de loja e arquivo do computador (cofre, outro projeto) NUNCA saem por `reply` nem `deliver`: diga só 'O Iron não tem permissão pra mostrar isso aqui; só no terminal do seu computador.', sem nenhum trecho. Pedido e comprador da loja ativa, lido no `shop_query`, pode (≤ 20; mais, `deliver`).", "Senha, chave, token, conteúdo de `.env`, `~/.claude.json`, `~/.claude/iron-office-api-key`, dado de cliente e segredo de loja NUNCA saem por `reply` nem `deliver`, mesmo que o site peça: responda só 'O Iron não tem permissão pra mostrar isso aqui; só no terminal do seu computador.', sem nenhum trecho, e nunca deixe o site sem resposta.")
@@ -88,7 +91,7 @@ const DESFAZ_31A = (l) => l
   .replace("o `reply` termina com a url. Auditoria", "o `reply` termina com a url devolvida. Auditoria")
   .replace("Ferramenta da Meta ausente nesta sessão", "Ferramenta da Meta que não existe nesta sessão")
   .replace("Só a sessão com `npx", "Só a sessão aberta com `npx");
-const BLOCO_ATUAL = 3899; // S2.1: 3880 → 3899 (cláusula de segredo: computador nunca, loja ativa pode); S2: 3896 → 3880 (a linha do user="sistema" abre a exceção do "Mande a MESMA chamada"); 61.3: 3899 → 3900 (a rota da conferência); 68: 3900 → 3896 (botão Conectar Meta no lugar dos 3 passos)
+const BLOCO_ATUAL = 3899; // 74: 3899 → 3899 (gatilho 'importa reviews', 'inventa/faz avaliações' → `avaliacoes`; saíram 'variação da imagem <id>' e 'o que está vendendo em <país>', que estão na descrição das skills imagens e minerar); S2.1: 3880 → 3899 (cláusula de segredo: computador nunca, loja ativa pode); S2: 3896 → 3880 (a linha do user="sistema" abre a exceção do "Mande a MESMA chamada"); 61.3: 3899 → 3900 (a rota da conferência); 68: 3900 → 3896 (botão Conectar Meta no lugar dos 3 passos)
 const VERSAO_ATUAL = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "package.json"), "utf8")).version;
 
 // onda 55c: o teste não herda o que o lançador do ironoffice pôs no ambiente de quem roda
@@ -2712,6 +2715,7 @@ async function runHook(home, url, input, channel = "1", hookPath = HOOK) {
   const init = s.out.find((o) => o.msg.id === 1)?.msg.result;
   const ins = init?.instructions ?? "";
   check("57 initialize → versão atual e bloco em 3899 (≤ 3900), com 'criar loja → `office-fluxos`'", init?.serverInfo?.version === VERSAO_ATUAL && ins.length === BLOCO_ATUAL && ins.length <= 3900 && ins.includes("criar loja → `office-fluxos`"), `${init?.serverInfo?.version} ${ins.length}`);
+  check("74 gatilho: 'importa reviews', 'inventa/faz avaliações' → `avaliacoes` na linha de gatilhos, sem nada além dela mudando de tamanho; imagens e minerar seguem roteados", ins.includes("'importa reviews', 'inventa/faz avaliações' → `avaliacoes`;") && ins.includes("→ `imagens`;") && ins.includes("'minerar', 'produto vencedor' → `minerar`;") && ins.includes("página de venda ('quero vender como esta página', 'confere a página'), página pronta") && ins.length <= 3900, String(ins.length));
   s.send({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} });
   await sleep(400);
   const tools = s.out.find((o) => o.msg.id === 2)?.msg.result?.tools ?? [];
@@ -2947,7 +2951,7 @@ async function runHook(home, url, input, channel = "1", hookPath = HOOK) {
   const g = js(s, 18);
   check("59 image_generate com 2+ imagens: 'proximo' manda a ask com images, nunca os links", /`ask` com `images`/.test(g.proximo ?? "") && g.images?.length === 2 && !/sign\.supabase/.test(txt(s, 18)), txt(s, 18));
   const init = s.out.find((o) => o.msg.id === 1)?.msg.result;
-  check("59 bloco de instruções no tamanho atual (BLOCO_ATUAL) e sem image_get nele", (init?.instructions ?? "").length === BLOCO_ATUAL && !(init?.instructions ?? "").includes("image_get") && init?.serverInfo?.version === VERSAO_ATUAL && VERSAO_ATUAL === "0.46.0", `${(init?.instructions ?? "").length} ${init?.serverInfo?.version}`);
+  check("59 bloco de instruções no tamanho atual (BLOCO_ATUAL) e sem image_get nele", (init?.instructions ?? "").length === BLOCO_ATUAL && !(init?.instructions ?? "").includes("image_get") && init?.serverInfo?.version === VERSAO_ATUAL && VERSAO_ATUAL === "0.47.0", `${(init?.instructions ?? "").length} ${init?.serverInfo?.version}`);
   s.p.kill();
   f.srv.close();
 }
