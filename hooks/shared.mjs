@@ -1,9 +1,10 @@
 // Iron Office — partes comuns ao hook de telemetria e ao servidor do canal (0.5.0):
 // os padrões de segredo apagados de todo texto que sai, e a chave `office_feed` do ~/.iron/config.yaml.
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 // Padrões de segredo apagados de todo texto que sai
 export const SECRET_PATTERNS = [
@@ -400,5 +401,119 @@ export function sinal(hook) {
   if (event === "Notification" && hook.notification_type === "quota_auto_resume_fired") {
     return { tool_name: "QuotaResumed", hook_event_name: "QuotaResumed", tool_input: {} };
   }
+  // 0.46.0 (onda 100): a vez terminou com mensagem do aluno sem resposta. Sai só o id da mensagem (UUID).
+  if (event === "SemResposta") {
+    const tool_input = UUID_RE.test(String(hook.message_id ?? "")) ? { message_id: String(hook.message_id) } : {};
+    return { tool_name: "SemResposta", hook_event_name: "SemResposta", tool_input };
+  }
   return null;
 }
+
+// ─── 0.46.0 (onda 100): mensagens sem resposta, entre o servidor e o gancho Stop ─────────────────
+// O servidor do canal grava ~/.iron/office-pendentes.json a cada mudança da fila do lote: só ids,
+// conversa e horário, NUNCA o texto da mensagem. O gancho Stop (hooks/calado.mjs) lê e decide.
+export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const PENDENTES_TTL_MS = 30 * 60_000;
+export const MOTIVO_CALADO = (id) =>
+  `Há mensagem do aluno sem resposta no chat (message_id ${id}). Responda agora pela ferramenta reply com o chat_id dela. Se não pode atender, diga isso em 1 linha pelo reply; nunca só no terminal.`;
+export const pendentesPath = (home = homedir()) => join(home, ".iron", "office-pendentes.json");
+
+/** itens: [{ id, chat_id, ts (ms), sistema }]. Escrita atômica; erro de disco em silêncio. */
+export function gravarPendentes(itens, { home = homedir(), pid = process.pid, now = Date.now() } = {}) {
+  const path = pendentesPath(home);
+  const limpos = (Array.isArray(itens) ? itens : [])
+    .filter((i) => i && UUID_RE.test(String(i.id)) && Number.isFinite(i.ts))
+    .map((i) => {
+      const o = { id: String(i.id), chat_id: String(i.chat_id ?? ""), ts: i.ts };
+      if (i.sistema) o.sistema = true;
+      return o;
+    });
+  try {
+    const tmp = `${path}.${pid}.tmp`;
+    writeFileSync(tmp, JSON.stringify({ pid, at: now, itens: limpos }), { mode: 0o600 });
+    renameSync(tmp, path);
+  } catch {
+    // silêncio: o aviso de chat calado nunca atrapalha o canal
+  }
+}
+
+/** Apaga o arquivo se ele é deste processo (outra sessão não apaga o do canal). */
+export function apagarPendentes({ home = homedir(), pid = process.pid } = {}) {
+  const path = pendentesPath(home);
+  try {
+    if (JSON.parse(readFileSync(path, "utf8")).pid === pid) unlinkSync(path);
+  } catch {
+    // nada
+  }
+}
+
+const vivo = (pid) => {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return e?.code === "EPERM"; // existe, só não é nosso
+  }
+};
+
+/** A mensagem do aluno mais antiga ainda sem resposta (≤ 30 min, servidor vivo, não é do sistema), ou null. */
+export function semResposta({ home = homedir(), now = Date.now(), pidVivo = vivo } = {}) {
+  let dado;
+  try {
+    dado = JSON.parse(readFileSync(pendentesPath(home), "utf8"));
+  } catch {
+    return null;
+  }
+  if (!dado || typeof dado !== "object" || !Array.isArray(dado.itens) || !pidVivo(dado.pid)) return null;
+  const itens = dado.itens
+    .filter((i) => i && typeof i === "object" && !i.sistema && UUID_RE.test(String(i.id)) && Number.isFinite(i.ts) && now - i.ts <= PENDENTES_TTL_MS && i.ts <= now + 60_000)
+    .sort((a, b) => a.ts - b.ts);
+  return itens.length ? { id: String(itens[0].id), chat_id: String(itens[0].chat_id ?? "") } : null;
+}
+
+// ─── Envio ao /api/events (0.46.0: saiu do post-event.mjs pro gancho calado.mjs usar o mesmo) ─────
+// Versão do hook (0.3.8+): o site só grava evento que traz versão. Sessão aberta antes do update roda
+// o hook velho, que não manda, e por isso some do feed sem precisar fechar a aba.
+// 0.3.9: sem plugin.json legível, vai sem versão (undefined some do JSON) e o site responde 204:
+// um hook que não sabe quem é não finge ser a versão atual.
+export function hookVersion() {
+  try {
+    const here = dirname(fileURLToPath(import.meta.url));
+    return JSON.parse(readFileSync(join(here, "..", ".claude-plugin", "plugin.json"), "utf8")).version || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function readKey() {
+  try {
+    const buf = readFileSync(join(homedir(), ".claude", "iron-office-api-key"));
+    const utf16 = buf.length >= 2 && buf[0] === 0xff && buf[1] === 0xfe;
+    return buf
+      .toString(utf16 ? "utf16le" : "utf8")
+      .replace(/[﻿\u0000]/g, "")
+      .trim();
+  } catch {
+    return "";
+  }
+}
+
+export async function post(key, body) {
+  const BASE = (process.env.IRON_OFFICE_URL || "https://ironoffice.app").replace(/\/+$/, "");
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 1500);
+  try {
+    await fetch(`${BASE}/api/events`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-api-key": key },
+      body: JSON.stringify(body),
+      signal: ctrl.signal,
+    });
+  } catch {
+    // silêncio: telemetria nunca atrapalha a sessão
+  } finally {
+    clearTimeout(t);
+  }
+}
+

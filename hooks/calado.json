@@ -1,0 +1,8 @@
+{
+  "description": "Iron Office, chat calado (0.46.0): quando a vez do Claude termina com mensagem do aluno sem resposta no chat, segura o fim uma vez pedindo o reply e, se mesmo assim ficar calado, avisa o site (só o id da mensagem). Arquivo separado do hooks.json, como o falha.json: um problema aqui não derruba o porteiro nem o feed.",
+  "hooks": {
+    "Stop": [
+      { "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/calado.mjs\"", "timeout": 5 } ] }
+    ]
+  }
+}

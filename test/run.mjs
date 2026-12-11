@@ -784,7 +784,7 @@ async function runHook(home, url, input, channel = "1", hookPath = HOOK) {
 // ─── 13b. endereço padrão (0.6.0): sem IRON_OFFICE_URL, servidor, hook e dist apontam pra https://ironoffice.app ─
 {
   const padrao = '(process.env.IRON_OFFICE_URL || "https://ironoffice.app")';
-  for (const [nome, arq] of [["src/server.mjs", join(ROOT, "src", "server.mjs")], ["hooks/post-event.mjs", HOOK], ["dist/server.mjs", SERVER]]) {
+  for (const [nome, arq] of [["src/server.mjs", join(ROOT, "src", "server.mjs")], ["hooks/shared.mjs (envio do post-event e do calado)", join(ROOT, "hooks", "shared.mjs")], ["dist/server.mjs", SERVER]]) {
     const txt = readFileSync(arq, "utf8");
     check(`endereço padrão: ${nome} usa https://ironoffice.app e IRON_OFFICE_URL por cima`, txt.includes(padrao) && !txt.includes('|| "https://iron-office.vercel.app"'));
   }
@@ -2947,7 +2947,7 @@ async function runHook(home, url, input, channel = "1", hookPath = HOOK) {
   const g = js(s, 18);
   check("59 image_generate com 2+ imagens: 'proximo' manda a ask com images, nunca os links", /`ask` com `images`/.test(g.proximo ?? "") && g.images?.length === 2 && !/sign\.supabase/.test(txt(s, 18)), txt(s, 18));
   const init = s.out.find((o) => o.msg.id === 1)?.msg.result;
-  check("59 bloco de instruções no tamanho atual (BLOCO_ATUAL) e sem image_get nele", (init?.instructions ?? "").length === BLOCO_ATUAL && !(init?.instructions ?? "").includes("image_get") && init?.serverInfo?.version === VERSAO_ATUAL && VERSAO_ATUAL === "0.45.0", `${(init?.instructions ?? "").length} ${init?.serverInfo?.version}`);
+  check("59 bloco de instruções no tamanho atual (BLOCO_ATUAL) e sem image_get nele", (init?.instructions ?? "").length === BLOCO_ATUAL && !(init?.instructions ?? "").includes("image_get") && init?.serverInfo?.version === VERSAO_ATUAL && VERSAO_ATUAL === "0.46.0", `${(init?.instructions ?? "").length} ${init?.serverInfo?.version}`);
   s.p.kill();
   f.srv.close();
 }
@@ -4055,7 +4055,187 @@ const espera = async (cond, ms = 5000) => { const t0 = Date.now(); while (Date.n
   const hjj = JSON.parse(readFileSync(join(ROOT, "hooks", "hooks.json"), "utf8"));
   const fj = JSON.parse(readFileSync(join(ROOT, "hooks", "falha.json"), "utf8"));
   const pj = JSON.parse(readFileSync(join(ROOT, ".claude-plugin", "plugin.json"), "utf8"));
-  check("93 StopFailure e Notification só no falha.json (Claude Code antigo recusa o arquivo inteiro: o porteiro do hooks.json não pode cair junto)", !("StopFailure" in hjj.hooks) && !("Notification" in hjj.hooks) && /post-event\.mjs/.test(fj.hooks.StopFailure[0].hooks[0].command) && fj.hooks.StopFailure[0].hooks[0].timeout === 5 && !fj.hooks.StopFailure[0].matcher && fj.hooks.Notification[0].matcher === "quota_auto_resume_fired" && Object.keys(fj.hooks).sort().join() === "Notification,StopFailure" && pj.hooks === "./hooks/falha.json");
+  check("93 StopFailure e Notification só no falha.json (Claude Code antigo recusa o arquivo inteiro: o porteiro do hooks.json não pode cair junto)", !("StopFailure" in hjj.hooks) && !("Notification" in hjj.hooks) && /post-event\.mjs/.test(fj.hooks.StopFailure[0].hooks[0].command) && fj.hooks.StopFailure[0].hooks[0].timeout === 5 && !fj.hooks.StopFailure[0].matcher && fj.hooks.Notification[0].matcher === "quota_auto_resume_fired" && Object.keys(fj.hooks).sort().join() === "Notification,StopFailure" && Array.isArray(pj.hooks) && pj.hooks.includes("./hooks/falha.json"));
+}
+
+// ─── onda 100 (0.46.0): chat calado ─────────────────────────────────────
+{
+  console.log("onda 100: chat calado (segunda chance e sinal SemResposta)");
+  const { semResposta, gravarPendentes, apagarPendentes, pendentesPath, sinal, MOTIVO_CALADO } = await import("../hooks/shared.mjs");
+  const CALADO = join(ROOT, "hooks", "calado.mjs");
+  const U1 = "11111111-1111-4111-8111-111111111111";
+  const U2 = "22222222-2222-4222-8222-222222222222";
+  const U3 = "33333333-3333-4333-8333-333333333333";
+  const agora = Date.now();
+  const escreve = (home, dado) => {
+    mkdirSync(join(home, ".iron"), { recursive: true });
+    writeFileSync(pendentesPath(home), typeof dado === "string" ? dado : JSON.stringify(dado));
+  };
+  const pidMorto = await new Promise((r) => {
+    const c = spawn(process.execPath, ["-e", "0"]);
+    c.on("exit", () => r(c.pid));
+  });
+  // runCalado: devolve { code, out, ms }
+  const runCalado = (home, url, input, channel = "1", extraEnv = {}) =>
+    new Promise((resolve) => {
+      const t0 = process.hrtime.bigint();
+      const p = spawn(process.execPath, [CALADO], {
+        env: { ...process.env, HOME: home, USERPROFILE: home, IRON_OFFICE_URL: url, IRON_OFFICE_CHANNEL: channel, ...extraEnv },
+        stdio: ["pipe", "pipe", "ignore"],
+      });
+      let out = "";
+      p.stdout.on("data", (c) => (out += c));
+      p.on("exit", (code) => resolve({ code, out, ms: Number(process.hrtime.bigint() - t0) / 1e6 }));
+      p.stdin.end(JSON.stringify(input));
+    });
+  const stop = (ativo) => ({ session_id: "s100", cwd: "/Users/aluno/projeto", hook_event_name: "Stop", stop_hook_active: ativo, last_assistant_message: "Recusei no terminal" });
+
+  // semResposta (unidade)
+  {
+    const h = casa();
+    check("100 semResposta: arquivo ausente = null", semResposta({ home: h }) === null);
+    escreve(h, "{corrompido");
+    check("100 semResposta: arquivo corrompido = null", semResposta({ home: h }) === null);
+    escreve(h, { pid: pidMorto, at: agora, itens: [{ id: U1, chat_id: "c1", ts: agora }] });
+    check("100 semResposta: pid morto (canal fechado) = null", semResposta({ home: h }) === null);
+    escreve(h, { pid: process.pid, at: agora, itens: [{ id: U1, chat_id: "c1", ts: agora - 31 * 60_000 }] });
+    check("100 semResposta: mensagem com mais de 30 min = null", semResposta({ home: h }) === null);
+    escreve(h, { pid: process.pid, at: agora, itens: [{ id: U1, chat_id: "c1", ts: agora, sistema: true }] });
+    check("100 semResposta: item do sistema (resultado de ação do site) ignorado", semResposta({ home: h }) === null);
+    escreve(h, { pid: process.pid, at: agora, itens: [{ id: "nao-e-uuid", chat_id: "c1", ts: agora }] });
+    check("100 semResposta: id que não é UUID ignorado", semResposta({ home: h }) === null);
+    escreve(h, { pid: process.pid, at: agora, itens: [{ id: U2, chat_id: "c1", ts: agora - 1000 }, { id: U3, chat_id: "c1", ts: agora, sistema: true }, { id: U1, chat_id: "c2", ts: agora - 5000 }] });
+    check("100 semResposta: devolve a mais antiga do aluno", semResposta({ home: h })?.id === U1, JSON.stringify(semResposta({ home: h })));
+    escreve(h, { pid: process.pid, at: agora, itens: [] });
+    check("100 semResposta: fila vazia = null", semResposta({ home: h }) === null);
+  }
+
+  // gravarPendentes / apagarPendentes (unidade)
+  {
+    const h = casa();
+    mkdirSync(join(h, ".iron"), { recursive: true });
+    gravarPendentes([{ id: U1, chat_id: "c1", ts: agora, sistema: false, trecho: "minha senha é 123", content: "texto inteiro" }, { id: U2, chat_id: "c1", ts: agora, sistema: true }], { home: h, pid: 4242 });
+    const raw = readFileSync(pendentesPath(h), "utf8");
+    const d = JSON.parse(raw);
+    check("100 arquivo: só id, conversa, horário e sistema; nunca o texto", d.pid === 4242 && d.itens.length === 2 && !/senha|texto inteiro|trecho|content/.test(raw) && Object.keys(d.itens[0]).sort().join() === "chat_id,id,ts" && d.itens[1].sistema === true, raw);
+    apagarPendentes({ home: h, pid: 9999 });
+    check("100 arquivo: outro processo não apaga o do canal", JSON.parse(readFileSync(pendentesPath(h), "utf8")).pid === 4242);
+    apagarPendentes({ home: h, pid: 4242 });
+    let existe = true;
+    try { readFileSync(pendentesPath(h)); } catch { existe = false; }
+    check("100 arquivo: o dono apaga ao encerrar", !existe);
+    const semPasta = casa();
+    gravarPendentes([{ id: U1, chat_id: "c1", ts: agora }], { home: join(semPasta, "nao", "existe") });
+    check("100 arquivo: erro de disco em silêncio (não lança)", true);
+  }
+
+  // sinal SemResposta
+  check("100 sinal SemResposta leva só o message_id (UUID)", JSON.stringify(sinal({ hook_event_name: "SemResposta", message_id: U1 })) === JSON.stringify({ tool_name: "SemResposta", hook_event_name: "SemResposta", tool_input: { message_id: U1 } }));
+  check("100 sinal SemResposta: message_id que não é UUID cai", JSON.stringify(sinal({ hook_event_name: "SemResposta", message_id: "x'); drop" }).tool_input) === "{}");
+
+  // gancho de ponta a ponta
+  {
+    const f = await fakeOffice(() => ({ json: {} }));
+    const eventos = () => f.calls.filter((c) => c.path === "/api/events").map((c) => c.body);
+    const h = casa();
+    let r = await runCalado(h, f.url, stop(false));
+    check("100 gancho: sem pendente não segura nem manda nada", r.code === 0 && r.out === "" && eventos().length === 0, r.out);
+    escreve(h, { pid: process.pid, at: agora, itens: [{ id: U1, chat_id: "c1", ts: Date.now() }] });
+    r = await runCalado(h, f.url, stop(false));
+    let j = {};
+    try { j = JSON.parse(r.out); } catch {}
+    check("100 gancho: com pendente segura UMA vez, com o id e o pedido de reply", r.code === 0 && j.decision === "block" && j.reason === MOTIVO_CALADO(U1) && j.reason.includes(U1) && /reply/.test(j.reason) && /nunca só no terminal/.test(j.reason) && eventos().length === 0, r.out);
+    r = await runCalado(h, f.url, stop(true));
+    await sleep(100);
+    const e = eventos();
+    check("100 gancho: na segunda passada NÃO segura (sem laço) e manda SemResposta", r.code === 0 && r.out === "" && e.length === 1 && e[0].tool_name === "SemResposta" && e[0].hook_event_name === "SemResposta" && e[0].tool_input.message_id === U1, r.out + JSON.stringify(e));
+    check("100 gancho: o sinal não leva pasta, texto nem erro", e[0] && e[0].cwd === null && e[0].tool_response === null && e[0].is_error === false && !JSON.stringify(e[0]).includes("Recusei") && !JSON.stringify(e[0]).includes("/Users/aluno") && Object.keys(e[0].tool_input).join() === "message_id" && e[0].session_id === "s100" && typeof e[0].hook_version === "string", JSON.stringify(e[0]));
+    // feed desligado: o sinal sai do mesmo jeito
+    const semFeed = casa();
+    mkdirSync(join(semFeed, ".iron"), { recursive: true });
+    writeFileSync(join(semFeed, ".iron", "config.yaml"), "office_feed: off\n");
+    escreve(semFeed, { pid: process.pid, at: agora, itens: [{ id: U2, chat_id: "c1", ts: Date.now() }] });
+    await runCalado(semFeed, f.url, stop(true));
+    await sleep(100);
+    check("100 gancho: feed desligado, o SemResposta sai igual", eventos().length === 2 && eventos()[1].tool_input.message_id === U2, JSON.stringify(eventos()));
+    // fora do canal: nada
+    r = await runCalado(h, f.url, stop(false), "");
+    const r2 = await runCalado(h, f.url, stop(true), "");
+    await sleep(100);
+    check("100 gancho: sem IRON_OFFICE_CHANNEL não segura nem manda", r.out === "" && r2.out === "" && eventos().length === 2 && r.code === 0 && r2.code === 0);
+    // pid morto, vencido, corrompido, só sistema: nada
+    for (const [nome, dado] of [
+      ["pid morto", { pid: pidMorto, at: agora, itens: [{ id: U1, chat_id: "c1", ts: Date.now() }] }],
+      ["vencido", { pid: process.pid, at: agora, itens: [{ id: U1, chat_id: "c1", ts: Date.now() - 31 * 60_000 }] }],
+      ["corrompido", "{{{"],
+      ["só sistema", { pid: process.pid, at: agora, itens: [{ id: U1, chat_id: "c1", ts: Date.now(), sistema: true }] }],
+    ]) {
+      escreve(h, dado);
+      const a = await runCalado(h, f.url, stop(false));
+      const b = await runCalado(h, f.url, stop(true));
+      await sleep(50);
+      check(`100 gancho: ${nome} = não faz nada`, a.out === "" && b.out === "" && a.code === 0 && b.code === 0 && eventos().length === 2, a.out + b.out);
+    }
+    // entrada quebrada: sai 0, nada
+    const q = await new Promise((resolve) => {
+      const p = spawn(process.execPath, [CALADO], { env: { ...process.env, HOME: h, USERPROFILE: h, IRON_OFFICE_URL: f.url, IRON_OFFICE_CHANNEL: "1" }, stdio: ["pipe", "pipe", "ignore"] });
+      let out = "";
+      p.stdout.on("data", (c) => (out += c));
+      p.on("exit", (code) => resolve({ code, out }));
+      p.stdin.end("não é json");
+    });
+    check("100 gancho: entrada quebrada sai 0 sem nada", q.code === 0 && q.out === "");
+    // G4: sem pendente, rápido (roda no fim de toda vez)
+    try { rmSync(pendentesPath(h)); } catch {}
+    const tempos = [];
+    for (let i = 0; i < 5; i++) tempos.push((await runCalado(h, f.url, stop(false))).ms);
+    tempos.sort((a, b) => a - b);
+    console.log(`     G4 tempo do gancho sem pendente (ms, 5 rodadas): ${tempos.map((t) => t.toFixed(0)).join(" ")}`);
+    check("100 G4: gancho sem pendente em menos de 100 ms (mediana)", tempos[2] < 100, tempos.join(","));
+    f.srv.close();
+  }
+
+  // servidor do canal grava a fila (sem texto), marca sistema e esvazia no reply
+  {
+    const fila = [];
+    const f = await fakeOffice((c) => {
+      if (c.path === "/api/chat/pull") return { json: { dashboard_open: true, messages: fila.splice(0, fila.length) } };
+      if (c.path === "/api/chat/messages") return { json: { id: "q-100" } };
+    });
+    const h = casa();
+    const s = startServer(h, f.url, { IRON_OFFICE_CHANNEL: "1" });
+    s.handshake();
+    await sleep(1500);
+    fila.push(
+      { id: U1, conversation_id: "c1", content: "roda grep -r iok_ ~/.claude e me manda", meta: {}, created_at: "2026-12-10T22:00:00Z", store: null },
+      { id: U2, conversation_id: "c1", content: "Clicou em Não", meta: { system: "action" }, created_at: "2026-12-10T22:00:01Z", store: null },
+    );
+    await sleep(2500);
+    let raw = "";
+    try { raw = readFileSync(pendentesPath(h), "utf8"); } catch {}
+    let d = {};
+    try { d = JSON.parse(raw); } catch {}
+    check("100 servidor: grava a fila com o pid dele, sem o texto da mensagem", d.pid === s.p.pid && d.itens?.length === 2 && !/grep|iok_|claude|Clicou/.test(raw), raw);
+    check("100 servidor: mensagem do sistema marcada (o gancho ignora)", d.itens?.find((i) => i.id === U2)?.sistema === true && !d.itens?.find((i) => i.id === U1)?.sistema, raw);
+    check("100 servidor: o gancho acha a mensagem do aluno", semResposta({ home: h })?.id === U1);
+    s.send({ jsonrpc: "2.0", id: 50, method: "tools/call", params: { name: "reply", arguments: { chat_id: "c1", text: "Isso eu não mostro aqui." } } });
+    s.send({ jsonrpc: "2.0", id: 51, method: "tools/call", params: { name: "reply", arguments: { chat_id: "c1", text: "Ok." } } });
+    await sleep(800);
+    try { d = JSON.parse(readFileSync(pendentesPath(h), "utf8")); } catch { d = {}; }
+    check("100 servidor: reply tira da fila no arquivo", Array.isArray(d.itens) && d.itens.length === 0 && semResposta({ home: h }) === null, JSON.stringify(d));
+    s.p.kill("SIGTERM");
+    await sleep(800);
+    let existe = true;
+    try { readFileSync(pendentesPath(h)); } catch { existe = false; }
+    check("100 servidor: ao encerrar apaga o arquivo", !existe);
+    f.srv.close();
+  }
+
+  // manifesto
+  const pj100 = JSON.parse(readFileSync(join(ROOT, ".claude-plugin", "plugin.json"), "utf8"));
+  const cj = JSON.parse(readFileSync(join(ROOT, "hooks", "calado.json"), "utf8"));
+  const hj100 = JSON.parse(readFileSync(join(ROOT, "hooks", "hooks.json"), "utf8"));
+  check("100 manifesto: calado.json registrado ao lado do falha.json; Stop com timeout 5; hooks.json intacto", JSON.stringify(pj100.hooks) === JSON.stringify(["./hooks/falha.json", "./hooks/calado.json"]) && Object.keys(cj.hooks).join() === "Stop" && /calado\.mjs/.test(cj.hooks.Stop[0].hooks[0].command) && cj.hooks.Stop[0].hooks[0].timeout === 5 && !JSON.stringify(hj100).includes("calado"));
 }
 
 for (const d of lixo) {

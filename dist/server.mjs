@@ -25615,11 +25615,11 @@ var StdioServerTransport = class {
 };
 
 // src/server.mjs
-import { readFileSync as readFileSync6, writeFileSync as writeFileSync2, mkdirSync, unlinkSync as unlinkSync2, existsSync as existsSync3 } from "node:fs";
+import { readFileSync as readFileSync6, writeFileSync as writeFileSync3, mkdirSync, unlinkSync as unlinkSync3, existsSync as existsSync3 } from "node:fs";
 import { createHash as createHash3 } from "node:crypto";
 import { homedir as homedir4 } from "node:os";
 import { execFile as execFile2, spawn as spawn2 } from "node:child_process";
-import { dirname as dirname2, join as join5 } from "node:path";
+import { dirname as dirname3, join as join5 } from "node:path";
 
 // src/primeira.mjs
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -26271,10 +26271,10 @@ function garantiaMs(t, env = process.env) {
 import { fileURLToPath } from "node:url";
 
 // hooks/shared.mjs
-import { readFileSync as readFileSync5, readdirSync as readdirSync3, statSync as statSync3 } from "node:fs";
+import { readFileSync as readFileSync5, readdirSync as readdirSync3, renameSync as renameSync2, statSync as statSync3, unlinkSync as unlinkSync2, writeFileSync as writeFileSync2 } from "node:fs";
 import { createHash as createHash2 } from "node:crypto";
 import { homedir as homedir3 } from "node:os";
-import { join as join4 } from "node:path";
+import { dirname as dirname2, join as join4 } from "node:path";
 var SECRET_PATTERNS = [
   /iok_[A-Za-z0-9]+/g,
   // chave do próprio Iron Office
@@ -26483,9 +26483,33 @@ function envAskCheck(text2, options, { home = homedir3(), platform = process.pla
   if (meio.includes("\u2026") && cortadoRegistrado(home, hash, meio)) return { ok: true };
   return erro("o arquivo da pergunta n\xE3o \xE9 o do id");
 }
+var UUID_RE3 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+var PENDENTES_TTL_MS = 30 * 6e4;
+var pendentesPath = (home = homedir3()) => join4(home, ".iron", "office-pendentes.json");
+function gravarPendentes(itens, { home = homedir3(), pid = process.pid, now = Date.now() } = {}) {
+  const path = pendentesPath(home);
+  const limpos = (Array.isArray(itens) ? itens : []).filter((i) => i && UUID_RE3.test(String(i.id)) && Number.isFinite(i.ts)).map((i) => {
+    const o = { id: String(i.id), chat_id: String(i.chat_id ?? ""), ts: i.ts };
+    if (i.sistema) o.sistema = true;
+    return o;
+  });
+  try {
+    const tmp = `${path}.${pid}.tmp`;
+    writeFileSync2(tmp, JSON.stringify({ pid, at: now, itens: limpos }), { mode: 384 });
+    renameSync2(tmp, path);
+  } catch {
+  }
+}
+function apagarPendentes({ home = homedir3(), pid = process.pid } = {}) {
+  const path = pendentesPath(home);
+  try {
+    if (JSON.parse(readFileSync5(path, "utf8")).pid === pid) unlinkSync2(path);
+  } catch {
+  }
+}
 
 // src/server.mjs
-var VERSION = "0.45.0";
+var VERSION = "0.46.0";
 var PAGE_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 var BASE = (process.env.IRON_OFFICE_URL || "https://ironoffice.app").replace(/\/+$/, "");
 var KEY_PATH = join5(homedir4(), ".claude", "iron-office-api-key");
@@ -26603,8 +26627,9 @@ async function acquireLock() {
   return acquireLockFile({ path: LOCK_PATH, pid: process.pid, holderAlive, log });
 }
 function releaseLock() {
+  apagarPendentes();
   try {
-    if (readFileSync6(LOCK_PATH, "utf8").trim() === String(process.pid)) unlinkSync2(LOCK_PATH);
+    if (readFileSync6(LOCK_PATH, "utf8").trim() === String(process.pid)) unlinkSync3(LOCK_PATH);
   } catch {
   }
 }
@@ -26631,14 +26656,14 @@ function storePrefix(store) {
   const kind = KIND_LABEL[store.kind] ?? "Loja";
   const raw = typeof store.ficha_path === "string" ? store.ficha_path.trim() : "";
   const path = raw && !BAD_FICHA_PATH.test(raw.replace(/\\/g, "/")) && raw.length <= 200 ? redactKeys(raw.replace(/[\]]/g, " "), 200).text : "ainda sem ficha";
-  const id = UUID_RE3.test(store.id) ? ` \xB7 id: ${store.id}` : "";
+  const id = UUID_RE4.test(store.id) ? ` \xB7 id: ${store.id}` : "";
   const done = Number.isInteger(store.trail_done) && store.trail_done >= 0 ? ` \xB7 trilha: ${store.trail_done} feita${store.trail_done === 1 ? "" : "s"}` : "";
   const caminho = store.trail_path === "sem_loja" ? " \xB7 caminho: criar a loja" : "";
   const pasta = ` \xB7 pasta: Projetos/${pastaLoja(store)}`;
   return `[loja: ${name} \xB7 ${kind}${id} \xB7 ficha: ${path}${done}${caminho}${pasta}]
 `;
 }
-var UUID_RE3 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+var UUID_RE4 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 var PAGE_KINDS = ["landing", "clone", "shopify", "outra", "referencia"];
 var ASK_LINKS = ["dropkiller", "shopify", "droplatam", "releasit", "chip"];
 var SLIM_KEYS = ["status", "total", "supplier_cost", "shipping", "created_at", "currency"];
@@ -26821,11 +26846,11 @@ var FIELD_ID_RE = /^[a-z0-9_]{1,24}$/;
 var FIELD_KINDS = ["text", "number", "money", "yesno"];
 function storeArg(args) {
   const v = typeof args.project_id === "string" ? args.project_id.trim() : "";
-  return UUID_RE3.test(v) ? v : lastStoreId;
+  return UUID_RE4.test(v) ? v : lastStoreId;
 }
 function explicitStore(args) {
   const v = typeof args.project_id === "string" ? args.project_id.trim() : "";
-  return UUID_RE3.test(v) ? v : null;
+  return UUID_RE4.test(v) ? v : null;
 }
 function isMutation(query) {
   return /^mutation\b/.test(query.replace(/^(\s|#[^\n]*\n?|\uFEFF)+/, ""));
@@ -26838,6 +26863,11 @@ function remember(id) {
 var PENDENTE_MAX = 20;
 var PENDENTE_TTL = 30 * 6e4;
 var pendentes = /* @__PURE__ */ new Map();
+function salvarPendentes() {
+  const itens = [];
+  for (const [chat_id, lista] of pendentes) for (const p of lista) itens.push({ id: p.id, chat_id, ts: p.ts, sistema: p.sistema });
+  gravarPendentes(itens);
+}
 function pendentesVivos(chatId) {
   const agora = Date.now();
   const lista = (pendentes.get(chatId) ?? []).filter((p) => agora - p.ts <= PENDENTE_TTL);
@@ -26845,18 +26875,20 @@ function pendentesVivos(chatId) {
   else pendentes.delete(chatId);
   return lista;
 }
-function pendenteEntrou(chatId, id, content) {
+function pendenteEntrou(chatId, id, content, sistema = false) {
   const lista = pendentesVivos(chatId);
   const trecho = redactKeys(content.replace(/\s+/g, " ").trim(), 80).text.replace(/</g, "\u2039").replace(/>/g, "\u203A").replace(/"/g, "'");
-  lista.push({ id, trecho, ts: Date.now() });
+  lista.push({ id, trecho, ts: Date.now(), sistema: Boolean(sistema) });
   while (lista.length > PENDENTE_MAX) lista.shift();
   pendentes.set(chatId, lista);
+  salvarPendentes();
 }
 function pendenteRespondido(chatId) {
   const lista = pendentesVivos(chatId);
   lista.shift();
   if (lista.length) pendentes.set(chatId, lista);
   else pendentes.delete(chatId);
+  salvarPendentes();
   if (!lista.length) return "";
   const linhas = lista.slice(0, 5).map((p) => `
 Aten\xE7\xE3o: ainda sem resposta nesta conversa: "${p.trecho}" (message_id ${p.id})`);
@@ -27494,7 +27526,7 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
       return text(`Esta sess\xE3o n\xE3o atualiza o Iron Office (modo: ${MODE_LABEL[mode]}).`, true);
     }
     const id = typeof args.project_id === "string" ? args.project_id.trim() : "";
-    if (!UUID_RE3.test(id)) return text("project_id inv\xE1lido: use o id da loja (linha [loja: \u2026] ou shop_status).", true);
+    if (!UUID_RE4.test(id)) return text("project_id inv\xE1lido: use o id da loja (linha [loja: \u2026] ou shop_status).", true);
     const rawPath = String(args.ficha_path ?? "").trim().replace(/\\/g, "/");
     if (!rawPath || rawPath.length > 200 || BAD_FICHA_PATH.test(rawPath)) {
       return text("ficha_path tem que ser relativo ao cofre, sem '..' (ex.: Projetos/loja-exemplo/PROJETO.md).", true);
@@ -27522,7 +27554,7 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
     const raw = Array.isArray(args.options) ? args.options : [];
     if (args.vector !== void 0) {
       const v = typeof args.vector === "string" ? args.vector.trim().toLowerCase() : "";
-      if (!UUID_RE3.test(v)) return text("vector: o id COMPLETO (UUID) da imagem do image_vectorize.", true);
+      if (!UUID_RE4.test(v)) return text("vector: o id COMPLETO (UUID) da imagem do image_vectorize.", true);
       if (args.fields !== void 0 || args.images !== void 0 || args.link !== void 0 || raw.length > 0) return text("vector vai sozinho: sem options, fields, images ou link (o site p\xF5e os bot\xF5es).", true);
       try {
         const store = storeArg(args);
@@ -27540,7 +27572,7 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
       if (args.fields !== void 0) return text("images n\xE3o vai no formul\xE1rio: mande numa ask sem fields.", true);
       if (!Array.isArray(args.images) || args.images.length === 0 || args.images.length > Q_IMAGES_MAX) return text(`images: de 1 a ${Q_IMAGES_MAX} ids de imagem.`, true);
       const list2 = args.images.map((x) => typeof x === "string" ? x.trim().toLowerCase() : "");
-      if (list2.some((x) => !UUID_RE3.test(x))) return text("images: cada item \xE9 o id COMPLETO (UUID) da imagem, o que o image_generate devolveu. Link ou id curto n\xE3o vale.", true);
+      if (list2.some((x) => !UUID_RE4.test(x))) return text("images: cada item \xE9 o id COMPLETO (UUID) da imagem, o que o image_generate devolveu. Link ou id curto n\xE3o vale.", true);
       if (new Set(list2).size !== list2.length) return text("images: id repetido.", true);
       images = list2;
     }
@@ -27680,7 +27712,7 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
   if (name === "ads_status") {
     if (mode !== "active") return text(`Esta sess\xE3o n\xE3o grava no Iron Office (modo: ${MODE_LABEL[mode]}).`, true);
     const id = typeof args.project_id === "string" ? args.project_id.trim() : "";
-    if (!UUID_RE3.test(id)) return text("project_id inv\xE1lido: use o id do projeto (linha [loja: \u2026] ou shop_status).", true);
+    if (!UUID_RE4.test(id)) return text("project_id inv\xE1lido: use o id do projeto (linha [loja: \u2026] ou shop_status).", true);
     const snap = args.snapshot;
     if (!snap || typeof snap !== "object" || Array.isArray(snap)) return text("snapshot tem que ser um objeto (formato na descri\xE7\xE3o da ferramenta).", true);
     const scrubbed = scrubAds(snap);
@@ -27705,7 +27737,7 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
   if (name === "ads_by_product") {
     if (mode !== "active") return text(`Esta sess\xE3o n\xE3o l\xEA pelo Iron Office (modo: ${MODE_LABEL[mode]}).`, true);
     const id = typeof args.project_id === "string" ? args.project_id.trim() : "";
-    if (!UUID_RE3.test(id)) return text("project_id inv\xE1lido: use o id do projeto (linha [loja: \u2026] ou shop_status).", true);
+    if (!UUID_RE4.test(id)) return text("project_id inv\xE1lido: use o id do projeto (linha [loja: \u2026] ou shop_status).", true);
     if (args.days !== 1 && args.days !== 7 && args.days !== 15 && args.days !== 30) return text("days tem que ser 1, 7, 15 ou 30.", true);
     if (!Array.isArray(args.ads)) return text("ads tem que ser a lista das pe\xE7as com gasto.", true);
     if (args.ads.length > 200) return text("No m\xE1ximo 200 pe\xE7as: mande as que mais gastaram.", true);
@@ -27731,7 +27763,7 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
   if (name === "image_generate") {
     if (mode !== "active") return text(`Esta sess\xE3o n\xE3o gera imagem pelo Iron Office (modo: ${MODE_LABEL[mode]}).`, true);
     const id = typeof args.project_id === "string" ? args.project_id.trim() : "";
-    if (!UUID_RE3.test(id)) return text("project_id inv\xE1lido: use o id da loja (linha [loja: \u2026] ou shop_status).", true);
+    if (!UUID_RE4.test(id)) return text("project_id inv\xE1lido: use o id da loja (linha [loja: \u2026] ou shop_status).", true);
     const prompt = typeof args.prompt === "string" ? args.prompt.trim() : "";
     if (!prompt) return text("Falta o prompt da imagem.", true);
     if (prompt.length > 1e3) return text("O prompt passou de 1.000 caracteres: encurte.", true);
@@ -27756,7 +27788,7 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
     };
     try {
       const res = await api(`/api/stores/${id}/images`, { method: "POST", body, timeoutMs: 18e4 });
-      const page = (imgId) => typeof imgId === "string" && UUID_RE3.test(imgId) ? `${BASE}/images?image=${imgId}` : null;
+      const page = (imgId) => typeof imgId === "string" && UUID_RE4.test(imgId) ? `${BASE}/images?image=${imgId}` : null;
       const imgs = Array.isArray(res.images) ? res.images.slice(0, 4).map((i) => ({ id: i?.id ?? null, url: page(i?.id) })) : [];
       const pick2 = res.dry_run ? { ok: true, dry_run: true, provider: res.provider ?? null, destination: res.destination ?? null, n: res.n ?? n, estimate_usd: res.estimate_usd ?? null, cap_usd: res.cap_usd ?? null, cap_left_usd: res.cap_left_usd ?? null, fits: res.fits ?? null, ...qualityPick(res), quote: typeof res.quote === "string" ? res.quote : null, ...refPick(res.reference) } : {
         ok: res.ok === true,
@@ -27786,7 +27818,7 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
   if (name === "spy_run") {
     if (mode !== "active") return text(`Esta sess\xE3o n\xE3o roda o Spy pelo Iron Office (modo: ${MODE_LABEL[mode]}).`, true);
     const id = typeof args.project_id === "string" ? args.project_id.trim() : "";
-    if (!UUID_RE3.test(id)) return text("project_id inv\xE1lido: use o id da loja (linha [loja: \u2026] ou shop_status).", true);
+    if (!UUID_RE4.test(id)) return text("project_id inv\xE1lido: use o id da loja (linha [loja: \u2026] ou shop_status).", true);
     if (!Array.isArray(args.terms) || args.terms.length < 1 || args.terms.length > 3) return text("terms: de 1 a 3 termos de busca.", true);
     const terms = [];
     for (const t of args.terms) {
@@ -27835,8 +27867,8 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
     if (mode !== "active") return text(`Esta sess\xE3o n\xE3o mexe na Shopify pelo Iron Office (modo: ${MODE_LABEL[mode]}).`, true);
     const imageId = typeof args.image_id === "string" ? args.image_id.trim() : "";
     const id = typeof args.project_id === "string" ? args.project_id.trim() : "";
-    if (!UUID_RE3.test(imageId)) return text("image_id inv\xE1lido: use o `id` que o image_generate devolveu.", true);
-    if (!UUID_RE3.test(id)) return text("project_id inv\xE1lido: use o id da loja (linha [loja: \u2026] ou shop_status).", true);
+    if (!UUID_RE4.test(imageId)) return text("image_id inv\xE1lido: use o `id` que o image_generate devolveu.", true);
+    if (!UUID_RE4.test(id)) return text("project_id inv\xE1lido: use o id da loja (linha [loja: \u2026] ou shop_status).", true);
     try {
       if (args.remove === true) {
         const res2 = await api(`/api/images/${imageId}/shopify`, { method: "DELETE", timeoutMs: 3e4 });
@@ -27865,7 +27897,7 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
   if (name === "page_save") {
     if (mode !== "active") return text(`Esta sess\xE3o n\xE3o registra p\xE1ginas no Iron Office (modo: ${MODE_LABEL[mode]}).`, true);
     const id = typeof args.project_id === "string" ? args.project_id.trim() : "";
-    if (!UUID_RE3.test(id)) return text("project_id inv\xE1lido: use o id da loja (linha [loja: \u2026] ou shop_status).", true);
+    if (!UUID_RE4.test(id)) return text("project_id inv\xE1lido: use o id da loja (linha [loja: \u2026] ou shop_status).", true);
     const title = redactKeys(String(args.title ?? "").replace(/\s+/g, " ").trim(), 120).text;
     if (!title) return text("title: o nome da p\xE1gina.", true);
     const kind = PAGE_KINDS.includes(args.kind) ? args.kind : null;
@@ -27883,7 +27915,7 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
     try {
       const res = await api(`/api/stores/${id}/pages`, { method: "POST", body: { title, kind, ...url ? { url } : {}, ...local_path ? { local_path } : {}, ...note ? { note } : {} }, timeoutMs: 2e4 });
       const pageId = res?.page?.id;
-      if (typeof pageId !== "string" || !UUID_RE3.test(pageId)) return text("O Iron Office n\xE3o devolveu o id da p\xE1gina.", true);
+      if (typeof pageId !== "string" || !UUID_RE4.test(pageId)) return text("O Iron Office n\xE3o devolveu o id da p\xE1gina.", true);
       const status = ["no_ar", "rascunho", "fora_do_ar"].includes(res.page.status) ? res.page.status : "rascunho";
       const proximo = kind === "referencia" ? "registre a pr\xF3xima refer\xEAncia; depois da \xFAltima, siga a skill `espiar` (deliver e reply)." : trilhaPViva() ? `siga a skill pagina-de-venda (passo 7): deliver da p\xE1gina, reply com 'Para ver' e 'Para valer' e a ask do gate; sem Shopify, o fim da clone-persuasion. No deliver do gate, page_id ${pageId}.` : `${kind === "shopify" ? "depois do sim do aluno pra publicar ou salvar, " : "agora "}a ask 'Quer que eu rode o gate nessa p\xE1gina?' com 'Sim, roda o gate' e 'Depois'; no deliver do gate, page_id ${pageId}.`;
       return text(JSON.stringify({ id: pageId, status, url_aba: `${BASE}/pages?store=${id}&page=${pageId}`, proximo }));
@@ -27896,9 +27928,9 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
   if (name === "image_vectorize") {
     if (mode !== "active") return text(`Esta sess\xE3o n\xE3o pede vetor ao Iron Office (modo: ${MODE_LABEL[mode]}).`, true);
     const id = String(args.project_id ?? "").trim().toLowerCase();
-    if (!UUID_RE3.test(id)) return text("project_id inv\xE1lido: use o id da loja (linha [loja: \u2026] ou shop_status).", true);
+    if (!UUID_RE4.test(id)) return text("project_id inv\xE1lido: use o id da loja (linha [loja: \u2026] ou shop_status).", true);
     const imageId = String(args.image_id ?? "").trim().toLowerCase();
-    if (!UUID_RE3.test(imageId)) return text("image_id: o id COMPLETO (UUID) da imagem, o de 'imagem escolhida: <id>'. Id curto ou link n\xE3o vale.", true);
+    if (!UUID_RE4.test(imageId)) return text("image_id: o id COMPLETO (UUID) da imagem, o de 'imagem escolhida: <id>'. Id curto ou link n\xE3o vale.", true);
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 9e4);
     try {
@@ -27932,9 +27964,9 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
   if (name === "image_logo") {
     if (mode !== "active") return text(`Esta sess\xE3o n\xE3o p\xF5e logo pelo Iron Office (modo: ${MODE_LABEL[mode]}).`, true);
     const id = String(args.project_id ?? "").trim().toLowerCase();
-    if (!UUID_RE3.test(id)) return text("project_id inv\xE1lido: use o id da loja (linha [loja: \u2026] ou shop_status).", true);
+    if (!UUID_RE4.test(id)) return text("project_id inv\xE1lido: use o id da loja (linha [loja: \u2026] ou shop_status).", true);
     const imageId = String(args.image_id ?? "").trim().toLowerCase();
-    if (!UUID_RE3.test(imageId)) return text("image_id: o id COMPLETO (UUID) da imagem. Id curto ou link n\xE3o vale.", true);
+    if (!UUID_RE4.test(imageId)) return text("image_id: o id COMPLETO (UUID) da imagem. Id curto ou link n\xE3o vale.", true);
     if (!["sup_esq", "sup_dir", "inf_esq", "inf_dir", "topo_centro"].includes(args.position)) return text("position: sup_esq, sup_dir, inf_esq, inf_dir ou topo_centro.", true);
     if (!["pequeno", "medio", "grande"].includes(args.size)) return text("size: pequeno, medio ou grande.", true);
     if (args.variant !== void 0 && args.variant !== null && !["claro", "escuro", "branco"].includes(args.variant)) return text("variant: claro, escuro ou branco (ou n\xE3o mande).", true);
@@ -27958,7 +27990,7 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
         proximo: "Entregue a imagem SEM logo e diga a frase do `error` em 1 linha. Nunca desenhe ou cole o logo por outro caminho."
       }));
       const img = j.image && typeof j.image === "object" ? j.image : null;
-      if (!res.ok || !img || typeof img.id !== "string" || !UUID_RE3.test(img.id)) return text(`N\xE3o deu pra p\xF4r o logo: ${String(j.error ?? `HTTP ${res.status}`).slice(0, 200)}`, true);
+      if (!res.ok || !img || typeof img.id !== "string" || !UUID_RE4.test(img.id)) return text(`N\xE3o deu pra p\xF4r o logo: ${String(j.error ?? `HTTP ${res.status}`).slice(0, 200)}`, true);
       return text(JSON.stringify({
         ok: true,
         image: { id: img.id, url: `${BASE}/images?image=${img.id}`, original_id: typeof img.original_id === "string" ? img.original_id : imageId },
@@ -27975,9 +28007,9 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
   }
   if (name === "image_get") {
     const id = String(args.project_id ?? "").trim().toLowerCase();
-    if (!UUID_RE3.test(id)) return text("project_id inv\xE1lido: use o id da loja (linha [loja: \u2026] ou shop_status).", true);
+    if (!UUID_RE4.test(id)) return text("project_id inv\xE1lido: use o id da loja (linha [loja: \u2026] ou shop_status).", true);
     const imageId = String(args.image_id ?? "").trim().toLowerCase();
-    if (!UUID_RE3.test(imageId)) return text("image_id: o id COMPLETO (UUID) da imagem, o de 'imagem escolhida: <id>'. Id curto ou link n\xE3o vale.", true);
+    if (!UUID_RE4.test(imageId)) return text("image_id: o id COMPLETO (UUID) da imagem, o de 'imagem escolhida: <id>'. Id curto ou link n\xE3o vale.", true);
     const kind = args.kind === void 0 || args.kind === null ? "original" : args.kind;
     if (!["original", "alpha", "svg", "svg-preto", "svg-branco"].includes(kind)) return text("kind: original, alpha, svg, svg-preto ou svg-branco.", true);
     const isSvg = kind.startsWith("svg");
@@ -28009,7 +28041,7 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
       if (!store) return text("N\xE3o consegui ler a lista de lojas pra saber a pasta desta loja; nada foi gravado. Tente de novo em 1 minuto.", true);
       const { dir, file } = originalPath({ store, imageId, kind: isSvg || kind === "alpha" ? kind : png ? "original-png" : "original" });
       mkdirSync(dir, { recursive: true });
-      writeFileSync2(file, buf);
+      writeFileSync3(file, buf);
       const sha256 = createHash3("sha256").update(buf).digest("hex");
       let antiga = null;
       try {
@@ -28023,7 +28055,7 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
         bytes: buf.length,
         sha256,
         project_id: id,
-        ...antiga ? { pasta_antiga: antiga, pasta_nova: dirname2(dir), proximo: "Achei arquivos da marca desta loja em outra pasta. Ofere\xE7a juntar por `ask` (Sim/N\xE3o), uma pergunta s\xF3; no Sim mova arquivo por arquivo SEM sobrescrever (mv -n; Windows: Move-Item sem -Force), apague a pasta antiga s\xF3 se ficou vazia e diga o que ficou onde. No N\xE3o, deixe como est\xE1." } : {},
+        ...antiga ? { pasta_antiga: antiga, pasta_nova: dirname3(dir), proximo: "Achei arquivos da marca desta loja em outra pasta. Ofere\xE7a juntar por `ask` (Sim/N\xE3o), uma pergunta s\xF3; no Sim mova arquivo por arquivo SEM sobrescrever (mv -n; Windows: Move-Item sem -Force), apague a pasta antiga s\xF3 se ficou vazia e diga o que ficou onde. No N\xE3o, deixe como est\xE1." } : {},
         nota: isSvg ? "Vetor que o ALUNO aprovou olhando a compara\xE7\xE3o (o site tra\xE7ou e mediu). \xC9 o logo oficial em vetor. N\xE3o redesenhe, n\xE3o mude cor, fonte nem propor\xE7\xE3o." : kind === "alpha" ? "PNG sem fundo do MESMO desenho (recorte do site, pixel a pixel). \xC9 o logo oficial em imagem. N\xE3o redesenhe." : "Este \xE9 o arquivo ORIGINAL que o aluno aprovou. Leia pelo path pra ver. N\xE3o redesenhe, n\xE3o refa\xE7a a partir de print, n\xE3o 'limpe' letra."
       }));
     } catch (e) {
@@ -28035,7 +28067,7 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
   }
   if (name === "store_speed") {
     const id = String(args.project_id ?? "").trim();
-    if (!UUID_RE3.test(id)) return text("project_id inv\xE1lido: use o id da loja (linha [loja: \u2026] ou shop_status).", true);
+    if (!UUID_RE4.test(id)) return text("project_id inv\xE1lido: use o id da loja (linha [loja: \u2026] ou shop_status).", true);
     try {
       const res = await api(`/api/stores/${id}/speed`, { timeoutMs: 7e4 });
       return text(JSON.stringify({ url: res.url ?? null, score: res.score ?? null, top3: Array.isArray(res.top3) ? res.top3.slice(0, 3) : [] }));
@@ -28047,7 +28079,7 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
   }
   if (name === "operation_save") {
     const id = String(args.project_id ?? "").trim();
-    if (!UUID_RE3.test(id)) return text("project_id inv\xE1lido: use o id da loja (linha [loja: \u2026] ou shop_status).", true);
+    if (!UUID_RE4.test(id)) return text("project_id inv\xE1lido: use o id da loja (linha [loja: \u2026] ou shop_status).", true);
     if (!["droplatam", "dropi"].includes(args.operator)) return text("operator tem que ser droplatam ou dropi.", true);
     if (![1, 7, 15, 30].includes(args.window_days)) return text("window_days tem que ser 1, 7, 15 ou 30.", true);
     if (!Array.isArray(args.orders) || args.orders.length > 2e3) return text("orders tem que ser uma lista de at\xE9 2.000 pedidos.", true);
@@ -28065,7 +28097,7 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
   }
   if (name === "operation_status") {
     const id = String(args.project_id ?? "").trim();
-    if (!UUID_RE3.test(id)) return text("project_id inv\xE1lido: use o id da loja (linha [loja: \u2026] ou shop_status).", true);
+    if (!UUID_RE4.test(id)) return text("project_id inv\xE1lido: use o id da loja (linha [loja: \u2026] ou shop_status).", true);
     const days = args.days === void 0 || args.days === null ? 7 : args.days;
     if (![1, 7, 15, 30].includes(days)) return text("days tem que ser 1, 7, 15 ou 30.", true);
     try {
@@ -28172,7 +28204,7 @@ function gravaLiberacao(hash, tipo, ms) {
   const ehEnv = (t) => t === "env" || t === "env-nao";
   arr = arr.filter((l) => l && typeof l.hash === "string" && Number(l.until) > now && !(l.hash === hash && ehEnv(l.tipo) === ehEnv(tipo)));
   arr.push({ hash, at: now, until: now + ms, ...tipo ? { tipo } : {} });
-  writeFileSync2(file, JSON.stringify(arr), { mode: 384 });
+  writeFileSync3(file, JSON.stringify(arr), { mode: 384 });
 }
 function porteiroResposta(meta3) {
   const ans = meta3 && typeof meta3 === "object" && meta3.answer && typeof meta3.answer === "object" ? meta3.answer : null;
@@ -28224,7 +28256,7 @@ async function baixarFotos(ids, store) {
       if (!buf.length || buf.length > FOTO_MAX_BYTES) throw new Error("vazia ou grande demais");
       const { dir, file } = recebidoPath({ store, imageId: id, ext: tipo[1].toLowerCase() === "png" ? "png" : "jpg" });
       mkdirSync(dir, { recursive: true });
-      writeFileSync2(file, buf);
+      writeFileSync3(file, buf);
       return { id, file };
     } catch (e) {
       log(`foto ${id.slice(0, 8)} da mensagem n\xE3o baixou: ${e?.name === "AbortError" ? "demorou demais" : String(e?.message ?? e).slice(0, 80)}`);
@@ -28284,11 +28316,11 @@ ${linhasFotos(await baixarFotos(fotos, store))}` : content;
     if (ok) {
       remember(m.id);
       if (contaPrimeira) primeiraFeita = true;
-      pendenteEntrou(chatId, m.id, content);
+      pendenteEntrou(chatId, m.id, content, system);
       if (!system && formularioEstado(chatId) === "aberto") formularioMarca(chatId, "voltou");
       if (!system && ADS_REFRESH_RE.test(content)) adsRefresh.set(chatId, { ts: Date.now(), avisos: 0, project: store?.id ?? null, soHoje: /· hoje\s*$/i.test(content) });
       toAck.push(m.id);
-      lastStoreId = store && UUID_RE3.test(store.id) ? store.id : null;
+      lastStoreId = store && UUID_RE4.test(store.id) ? store.id : null;
     }
   }
   if (toAck.length > 0) {
@@ -28669,7 +28701,7 @@ async function maybeStart() {
   }, RETAKE_MS);
   retake.unref();
 }
-var BYE_SCRIPT = join5(dirname2(fileURLToPath(import.meta.url)), "bye.mjs");
+var BYE_SCRIPT = join5(dirname3(fileURLToPath(import.meta.url)), "bye.mjs");
 async function byeOnce() {
   if (mode !== "active" || !API_KEY) return;
   if (presenceTimer) clearInterval(presenceTimer);

@@ -20,9 +20,9 @@ import { createMeta } from "./metaLogin.mjs";
 import { createBell } from "./bell.mjs";
 import { proximaEspera, garantiaMs } from "./ritmo.mjs";
 import { fileURLToPath } from "node:url";
-import { redactKeys, feedOn, PORTEIRO_ID_RE, porteiroAskCheck, ENV_ID_RE, ENV_LIBERA_MS, envAskCheck } from "../hooks/shared.mjs";
+import { redactKeys, feedOn, PORTEIRO_ID_RE, porteiroAskCheck, ENV_ID_RE, ENV_LIBERA_MS, envAskCheck, gravarPendentes, apagarPendentes } from "../hooks/shared.mjs";
 
-const VERSION = "0.45.0";
+const VERSION = "0.46.0";
 const PAGE_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const BASE = (process.env.IRON_OFFICE_URL || "https://ironoffice.app").replace(/\/+$/, "");
 const KEY_PATH = join(homedir(), ".claude", "iron-office-api-key");
@@ -178,6 +178,7 @@ async function acquireLock() {
 }
 
 function releaseLock() {
+  apagarPendentes(); // 0.46.0: só apaga o arquivo se ele é deste processo
   try {
     if (readFileSync(LOCK_PATH, "utf8").trim() === String(process.pid)) unlinkSync(LOCK_PATH);
   } catch {
@@ -469,7 +470,14 @@ function remember(id) {
 // Lote: mensagens do aluno/sistema ainda sem resposta, por conversa. reply e ask tiram a mais antiga; deliver não mexe.
 const PENDENTE_MAX = 20;
 const PENDENTE_TTL = 30 * 60_000;
-const pendentes = new Map(); // chat_id → [{ id, trecho, ts }]
+const pendentes = new Map(); // chat_id → [{ id, trecho, ts, sistema }]
+// 0.46.0 (onda 100): a fila vai pro disco a cada mudança (~/.iron/office-pendentes.json) pro gancho Stop saber se a
+// vez terminou com mensagem sem resposta. Só id, conversa, horário e se é do sistema: o trecho NUNCA vai pro arquivo.
+function salvarPendentes() {
+  const itens = [];
+  for (const [chat_id, lista] of pendentes) for (const p of lista) itens.push({ id: p.id, chat_id, ts: p.ts, sistema: p.sistema });
+  gravarPendentes(itens);
+}
 function pendentesVivos(chatId) {
   const agora = Date.now();
   const lista = (pendentes.get(chatId) ?? []).filter((p) => agora - p.ts <= PENDENTE_TTL);
@@ -477,20 +485,22 @@ function pendentesVivos(chatId) {
   else pendentes.delete(chatId);
   return lista;
 }
-function pendenteEntrou(chatId, id, content) {
+function pendenteEntrou(chatId, id, content, sistema = false) {
   const lista = pendentesVivos(chatId);
   // o trecho passa pelo filtro de chave e para em 80: o aviso nunca repete a mensagem inteira
   // e < > " viram ‹ › ' (o trecho volta ao modelo dentro do retorno da ferramenta: não pode imitar tag nem fechar a aspa)
   const trecho = redactKeys(content.replace(/\s+/g, " ").trim(), 80).text.replace(/</g, "‹").replace(/>/g, "›").replace(/"/g, "'");
-  lista.push({ id, trecho, ts: Date.now() });
+  lista.push({ id, trecho, ts: Date.now(), sistema: Boolean(sistema) });
   while (lista.length > PENDENTE_MAX) lista.shift();
   pendentes.set(chatId, lista);
+  salvarPendentes();
 }
 function pendenteRespondido(chatId) {
   const lista = pendentesVivos(chatId);
   lista.shift();
   if (lista.length) pendentes.set(chatId, lista);
   else pendentes.delete(chatId);
+  salvarPendentes();
   if (!lista.length) return "";
   const linhas = lista.slice(0, 5).map((p) => `\nAtenção: ainda sem resposta nesta conversa: "${p.trecho}" (message_id ${p.id})`);
   return linhas.join("") + "\nCada mensagem do aluno tem o seu próprio reply/ask.";
@@ -2059,7 +2069,7 @@ async function pullOnce() {
       remember(m.id);
       if (contaPrimeira) primeiraFeita = true;
       // 0.14.2: entra na fila do lote (aluno e sistema); a resposta de formulário aberto marca "voltou"
-      pendenteEntrou(chatId, m.id, content);
+      pendenteEntrou(chatId, m.id, content, system);
       if (!system && formularioEstado(chatId) === "aberto") formularioMarca(chatId, "voltou");
       if (!system && ADS_REFRESH_RE.test(content)) adsRefresh.set(chatId, { ts: Date.now(), avisos: 0, project: store?.id ?? null, soHoje: /· hoje\s*$/i.test(content) });
       toAck.push(m.id);

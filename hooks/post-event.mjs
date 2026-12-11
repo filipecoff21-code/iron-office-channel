@@ -16,40 +16,9 @@
 // quota_auto_resume_fired), sai um evento mesmo com o feed desligado. Ele leva SÓ o tipo do erro (lista
 // fechada), o código HTTP (3 dígitos) e, no limite de uso, o horário da volta se o texto do erro trouxer
 // um. O texto do erro, a última mensagem do Claude e a pasta nunca saem.
-import { readFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { redact, feedOn, sinal } from "./shared.mjs";
+import { redact, feedOn, sinal, hookVersion, readKey, post } from "./shared.mjs";
 
-const BASE = (process.env.IRON_OFFICE_URL || "https://ironoffice.app").replace(/\/+$/, "");
 const NOISE = new Set(["Read", "Grep", "Glob"]);
-
-// Versão do hook (0.3.8+): o site só grava evento que traz versão. Sessão aberta antes do update roda
-// o hook velho, que não manda, e por isso some do feed sem precisar fechar a aba.
-// 0.3.9: sem plugin.json legível, vai sem versão (undefined some do JSON) e o site responde 204:
-// um hook que não sabe quem é não finge ser a versão atual.
-function hookVersion() {
-  try {
-    const here = dirname(fileURLToPath(import.meta.url));
-    return JSON.parse(readFileSync(join(here, "..", ".claude-plugin", "plugin.json"), "utf8")).version || undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-function readKey() {
-  try {
-    const buf = readFileSync(join(homedir(), ".claude", "iron-office-api-key"));
-    const utf16 = buf.length >= 2 && buf[0] === 0xff && buf[1] === 0xfe;
-    return buf
-      .toString(utf16 ? "utf16le" : "utf8")
-      .replace(/[﻿\u0000]/g, "")
-      .trim();
-  } catch {
-    return "";
-  }
-}
 
 function readStdin() {
   return new Promise((resolve) => {
@@ -156,23 +125,6 @@ async function main() {
     hook_version: hookVersion(),
   };
   return post(key, body);
-}
-
-async function post(key, body) {
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), 1500);
-  try {
-    await fetch(`${BASE}/api/events`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-api-key": key },
-      body: JSON.stringify(body),
-      signal: ctrl.signal,
-    });
-  } catch {
-    // silêncio: telemetria nunca atrapalha a sessão
-  } finally {
-    clearTimeout(t);
-  }
 }
 
 main().finally(() => process.exit(0));
